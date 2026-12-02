@@ -22,3 +22,291 @@
 .item:hover { transform: translateY(-1px); border-color: #a5cbbb; }
 .item.on { border-color: var(--g); background: var(--gl); }
 .ok { color: #17694f; margin: 0; font-size: 14px; }
+
+
+/* ============================================
+   Admin Professional Management Page Improvements
+   ============================================ */
+
+/* Admin navigation tabs styling */
+.wrap h1 + nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 18px;
+  background: var(--gl-soft);
+  border: 1px solid var(--bd-soft);
+  border-radius: 14px;
+  margin-bottom: 20px;
+  line-height: 1.4 !important;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.wrap h1 + nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--bd-soft);
+  color: var(--g-dark);
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+  transition: all .2s ease;
+  white-space: nowrap;
+}
+
+.wrap h1 + nav a:hover {
+  background: var(--gl);
+  border-color: var(--g);
+  color: var(--g-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(22, 116, 91, .12);
+}
+
+/* Hide the separator dots */
+.wrap h1 + nav::after {
+  content: none;
+}
+
+/* Status filter dropdown enhancement */
+.wrap h1 + nav + label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid var(--bd-soft);
+  border-radius: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  max-width: 280px !important;
+}
+
+.wrap h1 + nav + label select {
+  flex: 1;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--g-dark);
+  border-color: var(--bd);
+}
+
+/* Professional list (left panel) improvements */
+.split > div:first-child {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.split > div:first-child > p {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--mut);
+  background: var(--gl-soft);
+  border: 1px dashed var(--bd);
+  border-radius: 14px;
+  margin: 0;
+  font-size: 14px;
+  font-style: italic;
+}
+
+/* Professional list item enhancements */
+.split .item {
+  position: relative;
+  padding: 14px 16px;
+  transition: all .2s ease;
+}
+
+.split .item strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.split .item small {
+  font-size: 13px;
+  color: var(--mut);
+  line-height: 1.4;
+}
+
+.split .item:hover {
+  background: var(--gl-soft);
+  border-color: var(--g);
+  transform: translateX(2px);
+}
+
+.split .item.on {
+  background: var(--gl);
+  border-color: var(--g);
+  box-shadow: 0 2px 8px rgba(22, 116, 91, .1);
+}
+
+.split .item.on strong {
+  color: var(--g-dark);
+}
+
+/* Review card (right panel) improvements */
+.split > .card {
+  min-height: 200px;
+  position: relative;
+}
+
+.split > .card > p:first-child:last-child {
+  text-align: center;
+  color: var(--mut);
+  font-size: 15px;
+  padding: 60px 24px;
+  margin: 0;
+}
+
+/* Professional details header */
+.split > .card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--bd-soft);
+  margin-bottom: 16px !important;
+}
+
+.split > .card h2 .badge {
+  margin-left: auto;
+}
+
+/* Professional info sections */
+.split > .card > p {
+  line-height: 1.7;
+  color: var(--mut);
+  font-size: 14px;
+  margin: 10px 0;
+}
+
+.split > .card > p strong {
+  color: var(--ink);
+  font-weight: 700;
+  display: inline-block;
+  min-width: 100px;
+}
+
+/* Nested card sections (Aadhaar, Removal) */
+.split > .card section.card {
+  background: var(--gl-soft);
+  border: 1px solid var(--bd);
+  padding: 18px;
+  margin: 20px 0 !important;
+}
+
+.split > .card section.card > strong {
+  display: block;
+  font-size: 16px;
+  color: var(--g-dark);
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bd);
+}
+
+/* Live photo styling */
+.split > .card img {
+  display: block;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 2px solid var(--bd-soft);
+  box-shadow: 0 4px 12px rgba(18, 58, 48, .08);
+  margin: 12px 0;
+}
+
+/* Document list */
+.split > .card ul {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+
+.split > .card ul li {
+  padding: 10px 14px;
+  background: var(--gl-soft);
+  border: 1px solid var(--bd-soft);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--mut);
+}
+
+.split > .card ul li::before {
+  content: "📄 ";
+  margin-right: 6px;
+}
+
+/* Action buttons section */
+.split > .card .row {
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* Success/Error messages in admin context */
+.wrap > .ok,
+.wrap > .error {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Mobile responsiveness for admin page */
+@media (max-width: 700px) {
+  .wrap h1 + nav {
+    padding: 12px;
+    gap: 6px;
+  }
+  
+  .wrap h1 + nav a {
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+  
+  .split > .card {
+    min-height: auto;
+  }
+  
+  .split > .card > p:first-child:last-child {
+    padding: 40px 20px;
+  }
+  
+  .split > .card h2 {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .split > .card h2 .badge {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .wrap h1 + nav {
+    flex-direction: column;
+  }
+  
+  .wrap h1 + nav a {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .wrap h1 + nav + label {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 100% !important;
+  }
+  
+  .split .item {
+    padding: 12px 14px;
+  }
+}
