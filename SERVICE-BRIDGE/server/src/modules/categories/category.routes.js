@@ -5,6 +5,9 @@ import { validate } from '../../middleware/validate.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { ServiceCategory } from './category.model.js';
+import { Professional } from '../professionals/professional.model.js';
+import { Booking } from '../bookings/booking.model.js';
+import { ServiceRequest } from '../serviceRequests/serviceRequest.model.js';
 import { AuditLog } from '../admin/auditLog.model.js';
 
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -13,6 +16,76 @@ const updateSchema = z.object({ name: z.string().trim().min(2).max(60).optional(
 
 const router = Router();
 router.use(protect);
+
+// Authenticated service overview: category info + approved professionals for all signed-in users; analytics for admin only
+router.get('/:slug/overview', asyncHandler(async (req, res) => {
+  const { slug } = req.params;
+  const isAll = slug === 'all';
+  const category = isAll
+    ? { name: 'All Services', slug: 'all', isActive: true }
+    : await ServiceCategory.findOne({ slug, isActive: true }).select('name slug');
+
+  if (!category) throw new ApiError(404, 'Service category not found');
+
+  const proFilter = isAll ? { status: 'approved' } : { status: 'approved', categories: slug };
+  const pros = await Professional.find(proFilter)
+    .sort({ ratingAvg: -1, experienceYears: -1 })
+    .limit(50)
+    .populate('userId', 'name')
+    .select('categories skills experienceYears bio city availability ratingAvg ratingCount userId');
+
+  const professionals = pros.map((p) => ({
+    id: p._id,
+    name: p.userId?.name || 'Verified Professional',
+    city: p.city,
+    categories: p.categories,
+    skills: p.skills,
+    experienceYears: p.experienceYears,
+    bio: p.bio,
+    availability: p.availability,
+    ratingAvg: p.ratingAvg || 0,
+    ratingCount: p.ratingCount || 0,
+  }));
+
+  let analytics = null;
+  if (req.user.role === 'admin') {
+    const reqIds = isAll
+      ? null
+      : (await ServiceRequest.find({ category: slug }).select('_id')).map((r) => r._id);
+    const completedJobs = isAll
+      ? await Booking.countDocuments({ status: 'COMPLETED' })
+      : (reqIds.length ? await Booking.countDocuments({ status: 'COMPLETED', requestId: { $in: reqIds } }) : 0);
+
+    const totalProfessionals = pros.length;
+    const availableProfessionals = pros.filter((p) => p.availability === 'available').length;
+    const totalReviews = pros.reduce((sum, p) => sum + (p.ratingCount || 0), 0);
+    const ratedPros = pros.filter((p) => (p.ratingCount || 0) > 0);
+    const avgRating = ratedPros.length
+      ? Math.round((ratedPros.reduce((sum, p) => sum + p.ratingAvg, 0) / ratedPros.length) * 10) / 10
+      : 0;
+    const avgExperienceYears = totalProfessionals
+      ? Math.round((pros.reduce((sum, p) => sum + (p.experienceYears || 0), 0) / totalProfessionals) * 10) / 10
+      : 0;
+
+    analytics = {
+      totalProfessionals,
+      availableProfessionals,
+      completedJobs,
+      avgRating,
+      totalReviews,
+      avgExperienceYears,
+    };
+  }
+
+  res.json({
+    success: true,
+    data: {
+      service: { name: category.name, slug: category.slug },
+      analytics,
+      professionals,
+    },
+  });
+}));
 
 router.get('/', asyncHandler(async (req, res) => {
   const filter = req.user.role === 'admin' && req.query.all === '1' ? {} : { isActive: true };

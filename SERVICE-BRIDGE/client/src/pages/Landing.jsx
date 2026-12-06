@@ -1,6 +1,16 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../AuthContext.jsx';
 
-const services = ['Plumbing', 'Electrical', 'Carpentry', 'Painting', 'AC install and repair', 'Home cleaning', 'Appliance repair', 'More services'];
+const services = [
+  { label: 'Plumbing', slug: 'plumbing' },
+  { label: 'Electrical', slug: 'electrical' },
+  { label: 'Carpentry', slug: 'carpentry' },
+  { label: 'Painting', slug: 'painting' },
+  { label: 'AC install and repair', slug: 'ac-repair' },
+  { label: 'Home cleaning', slug: 'home-cleaning' },
+  { label: 'Appliance repair', slug: 'appliance-repair' },
+  { label: 'More services', slug: 'all' },
+];
 const steps = [
   ['Describe your problem', 'Choose a category, add details and your address.'],
   ['Compare quotations', 'Professionals send prices; you compare and choose.'],
@@ -9,17 +19,29 @@ const steps = [
 ];
 
 export default function Landing() {
+  const { user } = useAuth();
+
   return (
     <main>
       <section className="hero wrap">
         <span className="pill">Shivamogga and Bengaluru</span>
         <h1>Trusted local help for your home, one booking away.</h1>
         <p>Find verified independent professionals, compare quotations, and confirm every visit with a secure OTP.</p>
-        <div className="row"><Link to="/register" className="btn">Get started</Link><Link to="/login" className="btn ghost">Log in</Link></div>
+        {user ? (
+          <div className="row"><Link to="/dashboard" className="btn">Go to Dashboard</Link></div>
+        ) : (
+          <div className="row"><Link to="/register" className="btn">Get started</Link><Link to="/login" className="btn ghost">Log in</Link></div>
+        )}
       </section>
       <section className="wrap">
         <h2>Services</h2>
-        <div className="grid">{services.map((s) => <div className="card" key={s}><strong>{s}</strong></div>)}</div>
+        <div className="grid">
+          {services.map((s) => (
+            <Link className="card" key={s.slug} to={user ? `/services/${s.slug}` : '/login'} style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
+              <strong>{s.label}</strong>
+            </Link>
+          ))}
+        </div>
       </section>
       <section className="band">
         <div className="wrap">

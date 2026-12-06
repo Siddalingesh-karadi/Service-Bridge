@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext.jsx';
 import Brand from './Brand.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import Landing from './pages/Landing.jsx';
+import ServiceDetail from './pages/ServiceDetail.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import RoleHome from './pages/RoleHome.jsx';
@@ -72,6 +73,7 @@ export default function App() {
       <Nav />
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/services/:slug" element={<ProtectedRoute><ServiceDetail /></ProtectedRoute>} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/terms" element={<Terms />} />
