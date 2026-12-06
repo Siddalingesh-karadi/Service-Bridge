@@ -1,35 +1,56 @@
 import { useEffect, useRef } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
-let loader;
-function loadMaps(key) {
-  if (window.google?.maps) return Promise.resolve();
-  if (!loader) {
-    loader = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = `https://maps.googleapis.com/maps/api/js?key=${key}`;
-      s.onload = resolve; s.onerror = reject;
-      document.head.appendChild(s);
-    });
-  }
-  return loader;
-}
-
-export default function MapView({ center, items }) {
-  const key = import.meta.env.VITE_GOOGLE_MAPS_KEY;
+export default function MapView({ center, items = [] }) {
   const ref = useRef(null);
 
   useEffect(() => {
-    if (!key) return;
-    let stop = false;
-    loadMaps(key).then(() => {
-      if (stop || !ref.current) return;
-      const map = new window.google.maps.Map(ref.current, { center, zoom: 13 });
-      new window.google.maps.Marker({ position: center, map, title: 'Search centre' });
-      items.forEach((i) => new window.google.maps.Marker({ position: { lat: i.location.coordinates[1], lng: i.location.coordinates[0] }, map, title: i.name }));
-    }).catch(() => {});
-    return () => { stop = true; };
-  }, [key, center.lat, center.lng, items]);
+    if (!ref.current || center?.lat == null || center?.lng == null) return;
 
-  if (!key) return <p className="card">Map is hidden. Add VITE_GOOGLE_MAPS_KEY to client/.env to show Google Maps. Search results still work without it.</p>;
-  return <div ref={ref} style={{ height: 360, borderRadius: 16 }} />;
+    const map = L.map(ref.current).setView([center.lat, center.lng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(map);
+
+    L.circleMarker([center.lat, center.lng], {
+      radius: 8,
+      color: '#1d4ed8',
+      fillColor: '#3b82f6',
+      fillOpacity: 0.9,
+      weight: 2,
+    })
+      .addTo(map)
+      .bindPopup('<strong>Search centre</strong>');
+
+    items.forEach((i) => {
+      const coords = i.location?.coordinates;
+      if (!Array.isArray(coords) || coords.length < 2) return;
+      const [lng, lat] = coords;
+      const popupEl = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = i.name || 'Professional';
+      popupEl.appendChild(strong);
+      if (i.distanceKm != null) {
+        popupEl.appendChild(document.createElement('br'));
+        popupEl.appendChild(document.createTextNode(`${i.distanceKm} km away`));
+      }
+      L.circleMarker([lat, lng], {
+        radius: 8,
+        color: '#0f513f',
+        fillColor: '#16745b',
+        fillOpacity: 0.9,
+        weight: 2,
+      })
+        .addTo(map)
+        .bindPopup(popupEl);
+    });
+
+    return () => {
+      map.remove();
+    };
+  }, [center?.lat, center?.lng, items]);
+
+  return <div ref={ref} style={{ height: 360, borderRadius: 16, overflow: 'hidden', zIndex: 0 }} />;
 }
