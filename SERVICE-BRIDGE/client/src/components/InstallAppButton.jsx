@@ -3,9 +3,18 @@ import { useEffect, useState } from 'react';
 export default function InstallAppButton() {
   const [installPrompt, setInstallPrompt] = useState(null);
   const [installed, setInstalled] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [help, setHelp] = useState('');
 
   useEffect(() => {
+    const checkMobile = () => {
+      const mobileUa = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(window.navigator.userAgent);
+      const coarseAndNarrow = Boolean(window.matchMedia?.('(pointer: coarse)').matches && window.innerWidth <= 768);
+      setIsMobile(mobileUa || coarseAndNarrow);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+
     const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
     setInstalled(Boolean(isStandalone));
     const onBeforeInstall = (event) => {
@@ -16,12 +25,13 @@ export default function InstallAppButton() {
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
+      window.removeEventListener('resize', checkMobile);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onInstalled);
     };
   }, []);
 
-  if (installed) return null;
+  if (installed || !isMobile) return null;
 
   const install = async () => {
     setHelp('');
