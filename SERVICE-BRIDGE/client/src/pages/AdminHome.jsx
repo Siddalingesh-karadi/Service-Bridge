@@ -39,21 +39,69 @@ export default function AdminHome() {
     catch (e) { setMsg(errorText(e)); }
   }
 
+  const ADMIN_SECTIONS = [
+    { to: '/admin/categories', title: 'Service Categories', desc: 'Manage categories & commission %' },
+    { to: '/admin/payments', title: 'Payments & Payouts', desc: 'Orders, refunds & settlements' },
+    { to: '/admin/video', title: 'Video Verification', desc: 'Live verification sessions' },
+    { to: '/admin/complaints', title: 'Complaints', desc: 'Investigate & resolve issues' },
+    { to: '/admin/analytics', title: 'Analytics', desc: 'Platform metrics & revenue' },
+  ];
+
   return (
     <main className="wrap">
-      <h1>Admin: professional management</h1>
-      <nav style={{ marginBottom: 16, lineHeight: 2 }}>
-        <Link to="/admin/professionals/new">Add professional</Link> · <Link to="/admin/categories">Service categories</Link> · <Link to="/admin/payments">Payments and payouts</Link> · <Link to="/admin/video">Video verification</Link> · <Link to="/admin/complaints">Complaints</Link> · <Link to="/admin/analytics">Analytics</Link>
-      </nav>
-      <label style={{ maxWidth: 240 }}>Show<select value={status} onChange={(e) => setStatus(e.target.value)}>{STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</select></label>
+      <section className="card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 20, background: 'linear-gradient(135deg, #ffffff 0%, #eff8f3 100%)' }}>
+        <div>
+          <span className="eyebrow">Admin Console</span>
+          <h1 style={{ margin: '4px 0 6px' }}>Professional Management</h1>
+          <p style={{ margin: 0, color: 'var(--mut)' }}>Review applications, verify Aadhaar &amp; video checks, and manage platform operations.</p>
+        </div>
+        <Link to="/admin/professionals/new" className="btn">+ Add professional</Link>
+      </section>
+
+      <div className="grid" style={{ marginBottom: 24 }}>
+        {ADMIN_SECTIONS.map((s) => (
+          <Link key={s.to} to={s.to} className="card" style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
+            <strong style={{ display: 'block', fontSize: 16, color: 'var(--g-dark)' }}>{s.title}</strong>
+            <small style={{ color: 'var(--mut)' }}>{s.desc}</small>
+          </Link>
+        ))}
+      </div>
+
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <h2 style={{ margin: 0 }}>Applications &amp; Directory</h2>
+        <span className="pill">{items.length} {status.replace('_', ' ')}</span>
+      </div>
+      <div className="row" style={{ gap: 8, marginBottom: 16 }}>
+        {STATUSES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={status === s ? 'btn' : 'btn ghost'}
+            onClick={() => setStatus(s)}
+            style={{ textTransform: 'capitalize' }}
+          >
+            {s.replace('_', ' ')}
+          </button>
+        ))}
+      </div>
+
       {msg && <p className={msg.startsWith('Done') || msg.startsWith('Aadhaar check') || msg.startsWith('Professional removed') ? 'ok' : 'error'} role="alert">{msg}</p>}
-      <div className="split" style={{ marginTop: 16 }}>
+      <div className="split" style={{ marginTop: 12 }}>
         <div style={{ display: 'grid', gap: 8, alignContent: 'start' }}>
-          {items.length === 0 && <p>No professionals with this status.</p>}
+          {items.length === 0 && (
+            <div className="card">
+              <p style={{ margin: 0, color: 'var(--mut)' }}>No professionals with status <strong>{status.replace('_', ' ')}</strong>.</p>
+            </div>
+          )}
           {items.map((i) => <button key={i._id} className={`item ${sel?.profile._id === i._id ? 'on' : ''}`} onClick={() => open(i._id)}><strong>{i.userId?.name}</strong>{i.addedByAdmin && <small> · Added by admin</small>}<br /><small>{i.categories.join(', ')} · {i.city}</small></button>)}
         </div>
         <div className="card">
-          {!sel ? <p>Select a professional to review.</p> : (
+          {!sel ? (
+            <div style={{ textAlign: 'center', padding: '28px 12px', color: 'var(--mut)' }}>
+              <strong style={{ display: 'block', color: 'var(--ink)', marginBottom: 4 }}>Select a professional to review</strong>
+              <small>Choose any applicant from the list on the left to inspect their profile, Aadhaar check, live photo, and verification status.</small>
+            </div>
+          ) : (
             <>
               <h2 style={{ margin: 0 }}>{sel.profile.userId?.name} <span className={`badge ${sel.profile.status}`}>{sel.profile.status.replace('_', ' ')}</span></h2>
               {sel.profile.addedByAdmin && <p><strong>Added by admin</strong></p>}
