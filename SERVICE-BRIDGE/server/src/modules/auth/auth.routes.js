@@ -141,8 +141,8 @@ router.post('/login/otp/request', authLimiter, validate(phoneOtpRequestSchema), 
   const user = await User.findOne({ phone });
   if (!user) throw new ApiError(404, 'The entered phone number does not exist');
   if (user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
-  if (env.nodeEnv === 'production' && !smsEnabled() && !env.demoOtpEcho) {
-    throw new ApiError(503, 'SMS delivery is not configured. Add MSG91 credentials before enabling SMS login.');
+  if (env.nodeEnv === 'production' && !smsEnabled() && !emailEnabled() && !env.demoOtpEcho) {
+    throw new ApiError(503, 'OTP delivery is not configured. Add MSG91 or SMTP credentials, or enable DEMO_OTP_ECHO.');
   }
 
   const latest = await AuthOtp.findOne({ target: phone, channel: 'sms', purpose: 'login' }).sort({ createdAt: -1 });
@@ -157,6 +157,14 @@ router.post('/login/otp/request', authLimiter, validate(phoneOtpRequestSchema), 
   if (smsEnabled()) {
     await sendSmsOtp({ phone, otp });
     return res.json({ success: true, data: { delivery: 'sms', expiresInMinutes: 5 } });
+  }
+  if (emailEnabled()) {
+    await sendEmailOtp({ to: user.email, name: user.name, otp });
+    res.set('Cache-Control', 'no-store');
+    if (env.demoOtpEcho || env.nodeEnv !== 'production') {
+      return res.json({ success: true, data: { delivery: 'email+echo', devOtp: otp, expiresInMinutes: 5 } });
+    }
+    return res.json({ success: true, data: { delivery: 'email', expiresInMinutes: 5 } });
   }
   console.log(`[DEV SMS OTP] login ${phone}: ${otp}`);
   res.set('Cache-Control', 'no-store');

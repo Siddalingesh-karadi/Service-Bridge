@@ -64,7 +64,7 @@ export default function Register() {
         <label>Password<input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" minLength={8} required /></label>
         <small>Use at least 8 characters, including a letter and a number.</small>
         <div className="row" style={{ alignItems: 'flex-start', gap: 9 }}>
-          <input type="checkbox" checked={form.acceptedTerms} onChange={set('acceptedTerms')} required aria-label="Agree to Terms and Conditions" style={{ width: 18, minHeight: 18, marginTop: 3 }} />
+          <input type="checkbox" checked={form.acceptedTerms} onChange={(e) => setForm({ ...form, acceptedTerms: e.target.checked })} required aria-label="Agree to Terms and Conditions" style={{ width: 18, minHeight: 18, marginTop: 3 }} />
           <span>I agree to the <Link to="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</Link>.</span>
         </div>
         {error && <p className="error" role="alert">{error}</p>}

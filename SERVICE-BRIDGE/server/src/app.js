@@ -30,8 +30,13 @@ const app = express();
 // Render terminates HTTPS at its proxy. Trust only the nearest proxy for client IPs.
 if (env.nodeEnv === 'production') app.set('trust proxy', 1);
 
+const allowedOrigins = new Set([
+  env.clientUrl,
+  ...(env.nodeEnv !== 'production' ? ['http://localhost:5173', 'http://localhost:5174'] : []),
+]);
+
 app.use(helmet());
-app.use(cors({ origin: env.clientUrl, credentials: true }));
+app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.has(origin)), credentials: true }));
 // Razorpay webhook needs the raw body for signature checking, so it is mounted before express.json()
 app.post('/api/payments/webhook', express.raw({ type: 'application/json', limit: '100kb' }), webhook);
 app.use(express.json({ limit: '700kb' }));
@@ -40,7 +45,7 @@ app.use(cookieParser());
 // that try to use the logged-in session cookie. Bearer-token API clients are unaffected.
 app.use((req, res, next) => {
   const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
-  if (mutating && req.cookies?.token && req.get('origin') !== env.clientUrl) {
+  if (mutating && req.cookies?.token && !allowedOrigins.has(req.get('origin'))) {
     return res.status(403).json({ success: false, message: 'Request origin is not allowed' });
   }
   next();

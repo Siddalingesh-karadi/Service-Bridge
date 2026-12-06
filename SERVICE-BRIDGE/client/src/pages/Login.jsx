@@ -43,7 +43,10 @@ export default function Login() {
         if (!otpSent) {
           const data = await requestLoginOtp(trimmed);
           setOtpSent(true);
-          setInfo(data.delivery === 'sms' ? 'OTP sent via SMS to your mobile number.' : `Dev mode SMS OTP: ${data.devOtp}`);
+          if (data.delivery === 'sms') setInfo('OTP sent via SMS to your mobile number.');
+          else if (data.delivery === 'email') setInfo('OTP sent to your registered email address.');
+          else if (data.delivery === 'email+echo') setInfo(`OTP sent to your registered email (In-app OTP: ${data.devOtp})`);
+          else setInfo(`Dev/Demo OTP: ${data.devOtp}`);
         } else {
           const u = await verifyLoginOtp({ phone: trimmed, otp });
           nav(`/${u.role}`);

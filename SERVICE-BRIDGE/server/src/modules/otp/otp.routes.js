@@ -9,6 +9,7 @@ import { validate } from '../../middleware/validate.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { sendSmsOtp, smsEnabled } from '../../utils/sms.js';
+import { emailEnabled, sendEmailOtp } from '../../utils/email.js';
 import { OTPVerification } from './otp.model.js';
 import { Booking } from '../bookings/booking.model.js';
 import { Professional } from '../professionals/professional.model.js';
@@ -42,8 +43,8 @@ router.post('/:id/:kind/generate', authorize('customer'), limiter, asyncHandler(
   const b = await Booking.findOne({ _id: req.params.id, customerId: req.user._id });
   if (!b) throw new ApiError(404, 'Booking not found');
   if (b.status !== cfg.from) throw new ApiError(409, `This OTP is only available when the booking is ${cfg.from}`);
-  if (env.nodeEnv === 'production' && !smsEnabled() && !env.demoOtpEcho) {
-    throw new ApiError(503, 'OTP delivery is not configured. Add MSG91 credentials before enabling production OTPs.');
+  if (env.nodeEnv === 'production' && !smsEnabled() && !emailEnabled() && !env.demoOtpEcho) {
+    throw new ApiError(503, 'OTP delivery is not configured. Add MSG91 or SMTP credentials, or enable DEMO_OTP_ECHO.');
   }
 
   const prior = await OTPVerification.find({ bookingId: b._id, type: cfg.type }).sort({ createdAt: -1 });
@@ -58,6 +59,14 @@ router.post('/:id/:kind/generate', authorize('customer'), limiter, asyncHandler(
   if (smsEnabled()) {
     await sendSmsOtp({ phone: req.user.phone, otp });
     return res.status(201).json({ success: true, data: { expiresInMinutes: 5, delivery: 'sms', generationsLeft } });
+  }
+  if (emailEnabled()) {
+    await sendEmailOtp({ to: req.user.email, name: req.user.name, otp });
+    res.set('Cache-Control', 'no-store');
+    if (env.demoOtpEcho || env.nodeEnv !== 'production') {
+      return res.status(201).json({ success: true, data: { otp, expiresInMinutes: 5, delivery: 'email+echo', generationsLeft } });
+    }
+    return res.status(201).json({ success: true, data: { expiresInMinutes: 5, delivery: 'email', generationsLeft } });
   }
 
   res.set('Cache-Control', 'no-store');

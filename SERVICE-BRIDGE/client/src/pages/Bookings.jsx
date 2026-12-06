@@ -70,6 +70,7 @@ function BookingCard({ b, role, reload }) {
     const r = await act(() => api.post(`/otp/${b._id}/${kind}/generate`));
     if (r?.data?.data?.otp) setOtp(r.data.data.otp);
     else if (r?.data?.data?.delivery === 'sms') setMsg({ t: 'OTP sent via SMS to your registered mobile number (expires in 5 minutes).', ok: true });
+    else if (r?.data?.data?.delivery === 'email') setMsg({ t: 'OTP sent to your registered email address (expires in 5 minutes).', ok: true });
   };
   async function pay() {
     const r = await act(() => api.post('/payments/order', { bookingId: b._id }));

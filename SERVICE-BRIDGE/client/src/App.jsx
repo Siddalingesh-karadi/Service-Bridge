@@ -50,10 +50,10 @@ function Nav() {
           <>
             <Link to="/login">Log in</Link>
             <Link to="/register" className="btn">Sign up</Link>
+            <Link to="/terms">Terms</Link>
           </>
         )}
         <InstallAppButton />
-        <Link to="/terms">Terms</Link>
       </div>
     </header>
   );
