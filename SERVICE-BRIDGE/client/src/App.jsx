@@ -27,6 +27,7 @@ import Notifications from './pages/Notifications.jsx';
 import NotificationBell from './pages/NotificationBell.jsx';
 import Referrals from './pages/Referrals.jsx';
 import Terms from './pages/Terms.jsx';
+import Profile from './pages/Profile.jsx';
 import InstallAppButton from './components/InstallAppButton.jsx';
 
 function Nav() {
@@ -45,6 +46,7 @@ function Nav() {
             {user.role === 'professional' && <Link to="/professional/reviews">Reviews</Link>}
             {(user.role === 'customer' || user.role === 'professional') && <Link to="/bookings">Bookings</Link>}
             <NotificationBell />
+            <Link to="/profile">Profile</Link>
             <button className="btn ghost" onClick={logout}>Log out</button>
           </>
         ) : (
@@ -92,6 +94,7 @@ export default function App() {
         <Route path="/admin/payments" element={<ProtectedRoute roles={['admin']}><AdminPayments /></ProtectedRoute>} />
         <Route path="/admin/video" element={<ProtectedRoute roles={['admin']}><AdminVideo /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/professional/reviews" element={<ProtectedRoute roles={['professional']}><ProfessionalReviews /></ProtectedRoute>} />
         <Route path="/admin/complaints" element={<ProtectedRoute roles={['admin']}><AdminComplaints /></ProtectedRoute>} />
         <Route path="/admin/analytics" element={<ProtectedRoute roles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
