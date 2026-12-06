@@ -53,7 +53,7 @@ export default function Register() {
         </label>
         <label>Full name<input value={form.name} onChange={set('name')} autoComplete="name" required /></label>
         <label>Email<input type="email" value={form.email} onChange={set('email')} autoComplete="email" required /></label>
-        <label>Mobile number<input inputMode="numeric" maxLength={10} value={form.phone} onChange={set('phone')} autoComplete="tel" required /></label>
+        <label>Mobile number<input inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit mobile number starting with 6-9" placeholder="10-digit mobile starting with 6-9" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })} autoComplete="tel" required /></label>
         <label>City
           <select value={form.city} onChange={set('city')}>
             <option>Shivamogga</option>

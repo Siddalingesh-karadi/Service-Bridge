@@ -1,13 +1,16 @@
+import crypto from 'crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { User } from '../users/user.model.js';
+import { AuthOtp } from './authOtp.model.js';
 import { env } from '../../config/env.js';
 import { protect } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
+import { INDIAN_MOBILE_RE, sendSmsOtp, smsEnabled } from '../../utils/sms.js';
 import { createReferralCode } from '../referrals/referralCode.js';
 import { Referral } from '../referrals/referral.model.js';
 
@@ -15,7 +18,7 @@ const router = Router();
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254),
-  phone: z.string().trim().regex(/^\d{10}$/, 'Enter a 10-digit mobile number'),
+  phone: z.string().trim().regex(INDIAN_MOBILE_RE, 'Enter a valid 10-digit mobile number starting with 6-9'),
   password: z.string().min(8).max(72).regex(/[A-Za-z]/, 'Include a letter').regex(/\d/, 'Include a number').refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes'),
   role: z.enum(['customer', 'professional']),
   city: z.string().trim().min(2).max(60),
@@ -23,6 +26,19 @@ const registerSchema = z.object({
   acceptedTerms: z.boolean().refine((accepted) => accepted, 'You must agree to the Terms & Conditions'),
 });
 const loginSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(256) });
+const phoneOtpRequestSchema = z.object({
+  phone: z.string().trim().regex(INDIAN_MOBILE_RE, 'Enter a valid 10-digit mobile number starting with 6-9'),
+});
+const phoneOtpVerifySchema = z.object({
+  phone: z.string().trim().regex(INDIAN_MOBILE_RE, 'Enter a valid 10-digit mobile number starting with 6-9'),
+  otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be 6 digits'),
+});
+
+const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_COOLDOWN_MS = 60 * 1000;
+const hashAuthOtp = (phone, otp) =>
+  crypto.createHmac('sha256', env.jwtSecret).update(`auth:${phone}:${otp}`).digest('hex');
+const safeEqual = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -66,6 +82,58 @@ router.post('/login', authLimiter, validate(loginSchema), asyncHandler(async (re
   const user = await User.findOne({ email: req.body.email.toLowerCase() }).select('+password');
   if (!user || !(await user.comparePassword(req.body.password))) throw new ApiError(401, 'Email or password is incorrect');
   if (user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
+  setSession(res, user);
+  res.json({ success: true, data: { user: publicUser(user) } });
+}));
+
+router.post('/login/otp/request', authLimiter, validate(phoneOtpRequestSchema), asyncHandler(async (req, res) => {
+  const { phone } = req.body;
+  const user = await User.findOne({ phone });
+  if (!user) throw new ApiError(404, 'No account found with this mobile number');
+  if (user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
+  if (env.nodeEnv === 'production' && !smsEnabled() && !env.demoOtpEcho) {
+    throw new ApiError(503, 'SMS delivery is not configured. Add MSG91 credentials before enabling SMS login.');
+  }
+
+  const latest = await AuthOtp.findOne({ phone, purpose: 'login' }).sort({ createdAt: -1 });
+  if (latest && Date.now() - latest.createdAt.getTime() < OTP_COOLDOWN_MS) {
+    throw new ApiError(429, 'Please wait a minute before requesting another OTP');
+  }
+
+  await AuthOtp.updateMany({ phone, purpose: 'login', usedAt: null, invalidatedAt: null }, { invalidatedAt: new Date() });
+  const otp = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  await AuthOtp.create({ phone, purpose: 'login', otpHash: hashAuthOtp(phone, otp), expiresAt: new Date(Date.now() + OTP_TTL_MS) });
+
+  if (smsEnabled()) {
+    await sendSmsOtp({ phone, otp });
+    return res.json({ success: true, data: { delivery: 'sms', expiresInMinutes: 5 } });
+  }
+  console.log(`[DEV SMS OTP] login ${phone}: ${otp}`);
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: { delivery: env.nodeEnv === 'production' ? 'demo-only' : 'dev-console', devOtp: otp, expiresInMinutes: 5 } });
+}));
+
+router.post('/login/otp/verify', authLimiter, validate(phoneOtpVerifySchema), asyncHandler(async (req, res) => {
+  const { phone, otp } = req.body;
+  const rec = await AuthOtp.findOne({ phone, purpose: 'login', usedAt: null, invalidatedAt: null }).sort({ createdAt: -1 });
+  if (!rec) throw new ApiError(400, 'No active OTP. Request a new code.');
+  if (rec.expiresAt.getTime() < Date.now()) throw new ApiError(400, 'OTP expired. Request a new code.');
+
+  const t = await AuthOtp.findOneAndUpdate(
+    { _id: rec._id, usedAt: null, attempts: { $lt: rec.maxAttempts } },
+    { $inc: { attempts: 1 } },
+    { new: true }
+  );
+  if (!t) throw new ApiError(429, 'Too many wrong attempts. Request a new OTP.');
+  if (!safeEqual(hashAuthOtp(phone, otp), t.otpHash)) {
+    throw new ApiError(400, `Incorrect OTP. ${t.maxAttempts - t.attempts} attempt(s) left.`);
+  }
+
+  const consumed = await AuthOtp.findOneAndUpdate({ _id: t._id, usedAt: null }, { usedAt: new Date() });
+  if (!consumed) throw new ApiError(409, 'This OTP was already used');
+
+  const user = await User.findOne({ phone });
+  if (!user || user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
   setSession(res, user);
   res.json({ success: true, data: { user: publicUser(user) } });
 }));

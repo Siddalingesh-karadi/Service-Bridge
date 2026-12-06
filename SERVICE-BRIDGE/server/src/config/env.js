@@ -39,6 +39,10 @@ export const env = {
   razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET,
   // Explicit opt-in for returning mock OTPs from a publicly reachable demo deployment.
   demoOtpEcho: process.env.DEMO_OTP_ECHO === 'true',
+  // MSG91 SMS OTP delivery
+  msg91AuthKey: process.env.MSG91_AUTH_KEY,
+  msg91TemplateId: process.env.MSG91_TEMPLATE_ID,
+  msg91CountryCode: process.env.MSG91_COUNTRY_CODE || '91',
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY,
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY,
   vapidSubject: process.env.VAPID_SUBJECT || 'mailto:admin@servicebridge.test',

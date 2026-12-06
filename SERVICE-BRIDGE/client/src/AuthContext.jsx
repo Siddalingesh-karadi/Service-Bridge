@@ -13,6 +13,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (body) => { const r = await api.post('/auth/login', body); setUser(r.data.data.user); return r.data.data.user; };
+  const requestLoginOtp = async (phone) => { const r = await api.post('/auth/login/otp/request', { phone }); return r.data.data; };
+  const verifyLoginOtp = async (body) => { const r = await api.post('/auth/login/otp/verify', body); setUser(r.data.data.user); return r.data.data.user; };
   const register = async (body) => { const r = await api.post('/auth/register', body); setUser(r.data.data.user); return r.data.data.user; };
   const logout = async () => {
     // Detach this device before another person signs in on the same phone/browser.
@@ -32,5 +34,5 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  return <AuthContext.Provider value={{ user, loading, login, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, requestLoginOtp, verifyLoginOtp, register, logout }}>{children}</AuthContext.Provider>;
 }
