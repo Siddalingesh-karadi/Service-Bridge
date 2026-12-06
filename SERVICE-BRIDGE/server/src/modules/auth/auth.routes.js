@@ -58,6 +58,7 @@ const publicUser = (user) => ({ id: user._id, name: user.name, email: user.email
 function setSession(res, user) {
   const token = jwt.sign({ id: user._id }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
   res.cookie('token', token, cookieOptions);
+  return token;
 }
 
 router.post('/register', authLimiter, validate(registerSchema), asyncHandler(async (req, res) => {
@@ -80,8 +81,8 @@ router.post('/register', authLimiter, validate(registerSchema), asyncHandler(asy
     ...(req.body.role === 'customer' ? { referralCode: createReferralCode() } : {}),
   });
   if (referrer) await Referral.create({ referrerUserId: referrer._id, referredUserId: user._id });
-  setSession(res, user);
-  res.status(201).json({ success: true, data: { user: publicUser(user) } });
+  const token = setSession(res, user);
+  res.status(201).json({ success: true, data: { user: publicUser(user), token } });
 }));
 
 router.post('/login', authLimiter, validate(loginSchema), asyncHandler(async (req, res) => {
@@ -133,8 +134,8 @@ router.post('/login/email-otp/verify', authLimiter, validate(emailOtpVerifySchem
 
   const user = await User.findOne({ email });
   if (!user || user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
-  setSession(res, user);
-  res.json({ success: true, data: { user: publicUser(user) } });
+  const token = setSession(res, user);
+  res.json({ success: true, data: { user: publicUser(user), token } });
 }));
 
 router.post('/login/otp/request', authLimiter, validate(phoneOtpRequestSchema), asyncHandler(async (req, res) => {
@@ -193,8 +194,8 @@ router.post('/login/otp/verify', authLimiter, validate(phoneOtpVerifySchema), as
 
   const user = await User.findOne({ phone });
   if (!user || user.status !== 'active') throw new ApiError(403, 'This account is unavailable. Contact an administrator.');
-  setSession(res, user);
-  res.json({ success: true, data: { user: publicUser(user) } });
+  const token = setSession(res, user);
+  res.json({ success: true, data: { user: publicUser(user), token } });
 }));
 
 router.get('/me', protect, (req, res) => res.json({ success: true, data: { user: publicUser(req.user) } }));

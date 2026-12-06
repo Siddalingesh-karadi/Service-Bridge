@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api } from './api.js';
+import { api, setToken } from './api.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -9,14 +9,14 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/auth/me').then((r) => setUser(r.data.data.user)).catch(() => setUser(null)).finally(() => setLoading(false));
+    api.get('/auth/me').then((r) => setUser(r.data.data.user)).catch(() => { setToken(null); setUser(null); }).finally(() => setLoading(false));
   }, []);
 
   const login = async (body) => { const r = await api.post('/auth/login', body); return r.data.data; };
-  const verifyEmailOtp = async (body) => { const r = await api.post('/auth/login/email-otp/verify', body); setUser(r.data.data.user); return r.data.data.user; };
+  const verifyEmailOtp = async (body) => { const r = await api.post('/auth/login/email-otp/verify', body); setToken(r.data.data.token); setUser(r.data.data.user); return r.data.data.user; };
   const requestLoginOtp = async (phone) => { const r = await api.post('/auth/login/otp/request', { phone }); return r.data.data; };
-  const verifyLoginOtp = async (body) => { const r = await api.post('/auth/login/otp/verify', body); setUser(r.data.data.user); return r.data.data.user; };
-  const register = async (body) => { const r = await api.post('/auth/register', body); setUser(r.data.data.user); return r.data.data.user; };
+  const verifyLoginOtp = async (body) => { const r = await api.post('/auth/login/otp/verify', body); setToken(r.data.data.token); setUser(r.data.data.user); return r.data.data.user; };
+  const register = async (body) => { const r = await api.post('/auth/register', body); setToken(r.data.data.token); setUser(r.data.data.user); return r.data.data.user; };
   const logout = async () => {
     // Detach this device before another person signs in on the same phone/browser.
     try {
@@ -31,8 +31,7 @@ export function AuthProvider({ children }) {
     } catch {
       // Logout must still work if push settings or connectivity are unavailable.
     }
-    await api.post('/auth/logout');
-    setUser(null);
+    try { await api.post('/auth/logout'); } finally { setToken(null); setUser(null); }
   };
 
   return <AuthContext.Provider value={{ user, loading, login, verifyEmailOtp, requestLoginOtp, verifyLoginOtp, register, logout }}>{children}</AuthContext.Provider>;

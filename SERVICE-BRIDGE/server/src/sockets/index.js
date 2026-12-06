@@ -14,7 +14,7 @@ export function initSockets(httpServer) {
   // Same JWT cookie as the REST API
   io.use(async (socket, next) => {
     try {
-      const token = cookie.parse(socket.handshake.headers.cookie || '').token;
+      const token = cookie.parse(socket.handshake.headers.cookie || '').token || socket.handshake.auth?.token;
       const payload = jwt.verify(token, env.jwtSecret);
       const user = await User.findById(payload.id);
       if (!user || user.status !== 'active') throw new Error('inactive');
