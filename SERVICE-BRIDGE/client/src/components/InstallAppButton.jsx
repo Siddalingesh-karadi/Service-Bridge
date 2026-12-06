@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { useAuth } from '../AuthContext.jsx';
 
 export default function InstallAppButton() {
+  const { user } = useAuth();
   const [installPrompt, setInstallPrompt] = useState(null);
   const [installed, setInstalled] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [help, setHelp] = useState('');
+  const [showQr, setShowQr] = useState(false);
+  const [qrUrl, setQrUrl] = useState('');
 
   useEffect(() => {
     const checkMobile = () => {
@@ -31,7 +36,61 @@ export default function InstallAppButton() {
     };
   }, []);
 
-  if (installed || !isMobile) return null;
+  useEffect(() => {
+    if (!showQr || qrUrl) return;
+    QRCode.toDataURL(window.location.origin, { width: 220, margin: 2, color: { dark: '#18332f', light: '#ffffff' } })
+      .then(setQrUrl)
+      .catch(() => {});
+  }, [showQr, qrUrl]);
+
+  // On desktop/laptop: show QR code button for logged-in customers and professionals
+  if (!isMobile) {
+    if (!user || (user.role !== 'customer' && user.role !== 'professional')) return null;
+    return (
+      <>
+        <button type="button" className="btn ghost install-app-btn" onClick={() => setShowQr(true)}>
+          Phone QR
+        </button>
+        {showQr && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Open ServiceBridge on your phone"
+            onClick={() => setShowQr(false)}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 100,
+              background: 'rgba(16, 42, 35, 0.45)',
+              display: 'grid', placeItems: 'center', padding: 16,
+            }}
+          >
+            <div
+              className="card"
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: 320, width: '100%', textAlign: 'center', padding: 24 }}
+            >
+              <h3 style={{ marginTop: 0 }}>Open on your phone</h3>
+              <p style={{ margin: '6px 0 14px', color: 'var(--mut)', fontSize: 14 }}>
+                Scan this QR code with your phone camera to open and install ServiceBridge.
+              </p>
+              {qrUrl ? (
+                <img src={qrUrl} alt="QR code to open ServiceBridge on phone" style={{ width: 220, height: 220, borderRadius: 12, border: '1px solid var(--bd)' }} />
+              ) : (
+                <p>Generating QR…</p>
+              )}
+              <p style={{ margin: '10px 0 14px', fontSize: 12, color: 'var(--mut)', wordBreak: 'break-all' }}>
+                {window.location.origin}
+              </p>
+              <button type="button" className="btn" style={{ width: '100%' }} onClick={() => setShowQr(false)}>
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  if (installed) return null;
 
   const install = async () => {
     setHelp('');
