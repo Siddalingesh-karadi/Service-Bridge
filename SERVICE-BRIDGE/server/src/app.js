@@ -53,7 +53,7 @@ app.use((req, res, next) => {
 app.use(mongoSanitize());
 if (env.nodeEnv !== 'test') app.use(morgan('dev'));
 
-app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok' }));
+app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', authMode: 'cookie+bearer' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/professionals', professionalRoutes);
 app.use('/api/admin/analytics', analyticsRoutes); // before the generic admin router
