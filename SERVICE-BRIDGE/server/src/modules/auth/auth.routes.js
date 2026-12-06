@@ -51,7 +51,8 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { success: false, message: 'Too many sign-in attempts. Wait 15 minutes and try again.' },
 });
-const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: env.nodeEnv === 'production', path: '/', maxAge: 7 * 24 * 60 * 60 * 1000 };
+const isProd = env.nodeEnv === 'production';
+const cookieOptions = { httpOnly: true, sameSite: isProd ? 'none' : 'lax', secure: isProd, path: '/', maxAge: 7 * 24 * 60 * 60 * 1000 };
 const publicUser = (user) => ({ id: user._id, name: user.name, email: user.email, phone: user.phone, role: user.role, city: user.city, status: user.status });
 
 function setSession(res, user) {
@@ -198,7 +199,7 @@ router.post('/login/otp/verify', authLimiter, validate(phoneOtpVerifySchema), as
 
 router.get('/me', protect, (req, res) => res.json({ success: true, data: { user: publicUser(req.user) } }));
 router.post('/logout', (req, res) => {
-  res.clearCookie('token', { httpOnly: true, sameSite: 'lax', secure: env.nodeEnv === 'production', path: '/' });
+  res.clearCookie('token', { httpOnly: true, sameSite: isProd ? 'none' : 'lax', secure: isProd, path: '/' });
   res.json({ success: true, data: { user: null } });
 });
 
