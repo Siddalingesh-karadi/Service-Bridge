@@ -135,10 +135,9 @@ export default function Landing() {
   className="foot"
   style={{ padding: '10px 16px', fontSize: '12px', lineHeight: 1.35 }}
 >
-  ServiceBridge · Academic prototype · PESITM, Shivamogga
+  ServiceBridge · PESITM, Shivamogga
   <br />
-  <p style={{ margin: '2px 0' }}>Contact: service@gmail.com</p>
-  <p style={{ margin: '2px 0' }}>+1234567890</p>
+  <p style={{ margin: '2px 0' }}>Contact: servicebridge57@gmail.com</p>
   © {new Date().getFullYear()} ServiceBridge. All rights reserved.
 </footer>
     </main>
