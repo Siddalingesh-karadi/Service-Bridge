@@ -6,6 +6,15 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+// Required for PWA installability: network-first for same-origin GET requests
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  event.respondWith(fetch(request).catch(() => caches.match(request)));
+});
+
 self.addEventListener('push', (event) => {
   let data = {};
   try {
@@ -18,8 +27,8 @@ self.addEventListener('push', (event) => {
     : '/notifications';
   event.waitUntil(self.registration.showNotification(data.title || 'ServiceBridge', {
     body: data.body || 'You have a new notification. Open ServiceBridge to view it.',
-    icon: '/servicebridge.svg',
-    badge: '/servicebridge.svg',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
     data: { url },
     tag: `servicebridge-${data.id || Date.now()}`,
   }));
