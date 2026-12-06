@@ -12,7 +12,8 @@ export function AuthProvider({ children }) {
     api.get('/auth/me').then((r) => setUser(r.data.data.user)).catch(() => setUser(null)).finally(() => setLoading(false));
   }, []);
 
-  const login = async (body) => { const r = await api.post('/auth/login', body); setUser(r.data.data.user); return r.data.data.user; };
+  const login = async (body) => { const r = await api.post('/auth/login', body); return r.data.data; };
+  const verifyEmailOtp = async (body) => { const r = await api.post('/auth/login/email-otp/verify', body); setUser(r.data.data.user); return r.data.data.user; };
   const requestLoginOtp = async (phone) => { const r = await api.post('/auth/login/otp/request', { phone }); return r.data.data; };
   const verifyLoginOtp = async (body) => { const r = await api.post('/auth/login/otp/verify', body); setUser(r.data.data.user); return r.data.data.user; };
   const register = async (body) => { const r = await api.post('/auth/register', body); setUser(r.data.data.user); return r.data.data.user; };
@@ -34,5 +35,5 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  return <AuthContext.Provider value={{ user, loading, login, requestLoginOtp, verifyLoginOtp, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, verifyEmailOtp, requestLoginOtp, verifyLoginOtp, register, logout }}>{children}</AuthContext.Provider>;
 }
