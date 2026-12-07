@@ -16,6 +16,7 @@ const schema = new mongoose.Schema(
     preferredTime: { type: String, required: true, match: /^([01]\d|2[0-3]):[0-5]\d$/ },
     urgency: { type: String, enum: ['normal', 'urgent', 'emergency'], default: 'normal' },
     instructions: { type: String, trim: true, maxlength: 500 },
+    photoData: { type: String, maxlength: 350000, default: '' },
     status: { type: String, enum: ['open', 'booked', 'cancelled'], default: 'open', index: true },
   },
   { timestamps: true }

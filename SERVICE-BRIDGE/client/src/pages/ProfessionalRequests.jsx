@@ -37,6 +37,7 @@ export default function ProfessionalRequests() {
           <div className="card" key={i.id}>
             <strong>{i.category}</strong> {i.urgency !== 'normal' && <span className="badge rejected">{i.urgency}</span>}
             <span>{i.description}</span>
+            {i.photoData && <img src={i.photoData} alt="Customer issue" style={{ width: '100%', maxHeight: 180, objectFit: 'cover', borderRadius: 10, margin: '6px 0' }} />}
             <small>{i.preferredDate} {i.preferredTime} · {i.distanceKm} km away</small>
             {i.myQuotation ? <span className="badge">You quoted ₹{i.myQuotation.price} ({i.myQuotation.status})</span> : <QuoteForm requestId={i.id} onDone={load} />}
           </div>

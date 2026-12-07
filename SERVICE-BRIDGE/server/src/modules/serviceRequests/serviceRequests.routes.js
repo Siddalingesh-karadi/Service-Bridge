@@ -21,6 +21,7 @@ const createSchema = z.object({
   preferredTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM'),
   urgency: z.enum(['normal', 'urgent', 'emergency']).default('normal'),
   instructions: z.string().trim().max(500).optional(),
+  photoData: z.string().max(350000).refine((v) => !v || /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(v), 'Upload a valid PNG, JPEG, or WebP photo').optional().default(''),
 });
 
 const router = Router();
@@ -54,7 +55,7 @@ router.get('/eligible', authorize('professional'), asyncHandler(async (req, res)
   // Customer address and exact coordinates are NOT shared until a booking is confirmed
   const items = reqs.map((r) => ({
     id: r._id, category: r.category, description: r.description, preferredDate: r.preferredDate, preferredTime: r.preferredTime,
-    urgency: r.urgency, distanceKm: haversineKm(origin, r.location.coordinates), myQuotation: byReq[String(r._id)] || null,
+    urgency: r.urgency, photoData: r.photoData || '', distanceKm: haversineKm(origin, r.location.coordinates), myQuotation: byReq[String(r._id)] || null,
   }));
   res.json({ success: true, data: { items } });
 }));

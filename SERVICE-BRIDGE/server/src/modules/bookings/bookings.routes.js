@@ -52,7 +52,7 @@ router.get('/mine', authorize('customer', 'professional'), asyncHandler(async (r
     filter = { professionalId: pro?._id };
   }
   const items = await Booking.find(filter).sort({ createdAt: -1 }).limit(50)
-    .populate('requestId', 'category description address preferredDate preferredTime urgency instructions')
+    .populate('requestId', 'category description address preferredDate preferredTime urgency instructions photoData')
     .populate('customerId', 'name')
     .populate({ path: 'professionalId', select: 'experienceYears userId', populate: { path: 'userId', select: 'name' } });
   const ids = items.map((i) => i._id);

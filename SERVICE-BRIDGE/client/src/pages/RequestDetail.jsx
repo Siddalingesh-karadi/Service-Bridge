@@ -18,7 +18,11 @@ export default function RequestDetail() {
     <main className="wrap">
       <Link to="/customer/requests">Back to requests</Link>
       <h1>{item.category} <span className="badge">{item.status}</span></h1>
-      <div className="card"><p>{item.description}</p><small>{item.address} · {item.preferredDate} {item.preferredTime} · {item.urgency}</small></div>
+      <div className="card">
+        <p>{item.description}</p>
+        {item.photoData && <img src={item.photoData} alt="Uploaded issue" style={{ width: 220, maxWidth: '100%', borderRadius: 10, marginBottom: 8, display: 'block' }} />}
+        <small>{item.address} · {item.preferredDate} {item.preferredTime} · {item.urgency}</small>
+      </div>
       {msg && <p className="error" role="alert">{msg}</p>}
       <h2>Quotations ({quotations.length})</h2>
       {quotations.length === 0 && <p>Waiting for professionals to respond.</p>}
