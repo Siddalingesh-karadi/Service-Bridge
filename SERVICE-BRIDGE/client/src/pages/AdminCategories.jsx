@@ -2,35 +2,226 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
 
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Unsupported image format'));
+      img.onload = () => {
+        const max = 360;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/webp', 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function AdminCategories() {
   const [items, setItems] = useState([]);
+  const [catalog, setCatalog] = useState([]);
+  const [filterCat, setFilterCat] = useState('all');
   const [name, setName] = useState('');
-  const [msg, setMsg] = useState('');
-  const load = () => api.get('/categories', { params: { all: 1 } }).then((r) => setItems(r.data.data.items)).catch((e) => setMsg(errorText(e)));
+  const [newItem, setNewItem] = useState({ categorySlug: '', name: '', price: 499, etaLabel: '45 mins', imageData: '' });
+  const [msg, setMsg] = useState({ t: '', ok: true });
+
+  const load = async () => {
+    try {
+      const [catRes, itemRes] = await Promise.all([
+        api.get('/categories', { params: { all: 1 } }),
+        api.get('/categories/items'),
+      ]);
+      const cats = catRes.data.data.items;
+      setItems(cats);
+      setCatalog(itemRes.data.data.items);
+      if (!newItem.categorySlug && cats[0]) {
+        setNewItem((prev) => ({ ...prev, categorySlug: cats[0].slug }));
+      }
+    } catch (e) {
+      setMsg({ t: errorText(e), ok: false });
+    }
+  };
+
   useEffect(() => { load(); }, []);
-  const run = async (fn) => { setMsg(''); try { await fn(); await load(); } catch (e) { setMsg(errorText(e)); } };
+
+  const run = async (fn, okText = '') => {
+    setMsg({ t: '', ok: true });
+    try {
+      await fn();
+      await load();
+      if (okText) setMsg({ t: okText, ok: true });
+    } catch (e) {
+      setMsg({ t: errorText(e), ok: false });
+    }
+  };
+
+  const onFilePick = async (file, onDone) => {
+    if (!file) return;
+    try {
+      const dataUrl = await compressImage(file);
+      onDone(dataUrl);
+    } catch (e) {
+      setMsg({ t: e.message, ok: false });
+    }
+  };
+
+  const visibleCatalog = filterCat === 'all' ? catalog : catalog.filter((x) => x.categorySlug === filterCat);
 
   return (
-    <main className="wrap narrow">
-      <Link to="/admin">Back to verification</Link>
-      <h1>Service categories</h1>
-      <form className="card" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.post('/categories', { name }); setName(''); }); }}>
-        <label>New category<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
-        <button className="btn">Add category</button>
-      </form>
-      {msg && <p className="error" role="alert">{msg}</p>}
-      <div className="card" style={{ marginTop: 16 }}>
-        {items.map((c) => (
-          <div className="row" key={c._id} style={{ justifyContent: 'space-between', padding: 12, borderBottom: '1px solid #ddd' }}>
-            <strong>{c.name} {!c.isActive && <em>(inactive)</em>}</strong>
-            <label style={{ maxWidth: 170 }}>Commission %
-              <input type="number" min="0" max="50" step="0.1" value={c.commissionPercent ?? 15} onChange={(e) => setItems(items.map((x) => x._id === c._id ? { ...x, commissionPercent: Number(e.target.value) } : x))} />
-            </label>
-            <button className="btn" onClick={() => run(() => api.patch(`/categories/${c._id}`, { commissionPercent: Number(c.commissionPercent) }))}>Save rate</button>
-            <button className="btn ghost" onClick={() => run(() => api.patch(`/categories/${c._id}`, { isActive: !c.isActive }))}>{c.isActive ? 'Deactivate' : 'Activate'}</button>
+    <main className="wrap">
+      <Link to="/admin">← Back to admin console</Link>
+      <h1 style={{ marginTop: 10 }}>Service categories &amp; catalog</h1>
+      {msg.t && <p className={msg.ok ? 'ok' : 'error'} role="alert">{msg.t}</p>}
+
+      <section className="split" style={{ alignItems: 'start', marginTop: 12 }}>
+        <div>
+          <h2>Categories &amp; commission</h2>
+          <form className="card" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.post('/categories', { name }); setName(''); }, 'Category added'); }}>
+            <label>New category<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
+            <button className="btn">Add category</button>
+          </form>
+          <div className="card" style={{ marginTop: 14 }}>
+            {items.map((c) => (
+              <div className="row" key={c._id} style={{ justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--bd)' }}>
+                <strong>{c.name} {!c.isActive && <em>(inactive)</em>}</strong>
+                <div className="row" style={{ gap: 8 }}>
+                  <label style={{ maxWidth: 120, margin: 0 }}>Comm %
+                    <input type="number" min="0" max="50" step="0.1" value={c.commissionPercent ?? 15} onChange={(e) => setItems(items.map((x) => x._id === c._id ? { ...x, commissionPercent: Number(e.target.value) } : x))} />
+                  </label>
+                  <button className="btn" onClick={() => run(() => api.patch(`/categories/${c._id}`, { commissionPercent: Number(c.commissionPercent) }), 'Commission saved')}>Save</button>
+                  <button className="btn ghost" onClick={() => run(() => api.patch(`/categories/${c._id}`, { isActive: !c.isActive }), 'Status updated')}>{c.isActive ? 'Deactivate' : 'Activate'}</button>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+
+        <div>
+          <h2>Service items (prices &amp; images)</h2>
+          <form
+            className="card"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(async () => {
+                await api.post('/categories/items', newItem);
+                setNewItem((prev) => ({ ...prev, name: '', price: 499, etaLabel: '45 mins', imageData: '' }));
+              }, 'Service item added');
+            }}
+          >
+            <strong style={{ display: 'block', marginBottom: 8 }}>Add new service item</strong>
+            <div className="row" style={{ gap: 10 }}>
+              <label style={{ flex: 1, minWidth: 160 }}>Category
+                <select value={newItem.categorySlug} onChange={(e) => setNewItem({ ...newItem, categorySlug: e.target.value })} required>
+                  {items.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                </select>
+              </label>
+              <label style={{ flex: 1, minWidth: 160 }}>Service name
+                <input value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} placeholder="e.g. AC Service & Repair" required />
+              </label>
+            </div>
+            <div className="row" style={{ gap: 10 }}>
+              <label style={{ flex: 1, minWidth: 110 }}>Price (₹)
+                <input type="number" min="1" max="1000000" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: Number(e.target.value) })} required />
+              </label>
+              <label style={{ flex: 1, minWidth: 110 }}>ETA label
+                <input value={newItem.etaLabel} onChange={(e) => setNewItem({ ...newItem, etaLabel: e.target.value })} placeholder="44 mins" />
+              </label>
+            </div>
+            <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
+              <label style={{ flex: 1, minWidth: 180 }}>Image URL (or upload below)
+                <input value={newItem.imageData.startsWith('data:') ? '' : newItem.imageData} onChange={(e) => setNewItem({ ...newItem, imageData: e.target.value })} placeholder="https://..." />
+              </label>
+              <label style={{ flex: 1, minWidth: 160 }}>Upload image
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => onFilePick(e.target.files?.[0], (url) => setNewItem({ ...newItem, imageData: url }))} />
+              </label>
+            </div>
+            {newItem.imageData && (
+              <div style={{ margin: '8px 0' }}>
+                <img src={newItem.imageData} alt="Preview" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--bd)' }} />
+              </div>
+            )}
+            <button className="btn">Add service item</button>
+          </form>
+
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 8px' }}>
+            <strong>Catalog items ({visibleCatalog.length})</strong>
+            <select style={{ maxWidth: 200 }} value={filterCat} onChange={(e) => setFilterCat(e.target.value)}>
+              <option value="all">All categories</option>
+              {items.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+            </select>
+          </div>
+
+          <div style={{ display: 'grid', gap: 10 }}>
+            {visibleCatalog.map((item) => (
+              <div className="card" key={item._id} style={{ padding: 12 }}>
+                <div className="row" style={{ gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div className="row" style={{ gap: 12, alignItems: 'center' }}>
+                    {item.imageData ? (
+                      <img src={item.imageData} alt={item.name} style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10, background: '#f2f7f4' }} />
+                    ) : (
+                      <div style={{ width: 56, height: 56, borderRadius: 10, background: '#eff6f2', display: 'grid', placeItems: 'center', fontWeight: 700, color: 'var(--g)' }}>
+                        {item.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div>
+                      <strong>{item.name}</strong>
+                      <div><small>{item.categorySlug} {!item.isActive && '· Hidden'}</small></div>
+                    </div>
+                  </div>
+                  <div className="row" style={{ gap: 8 }}>
+                    <label style={{ maxWidth: 95, margin: 0 }}>Price (₹)
+                      <input
+                        type="number"
+                        min="1"
+                        max="1000000"
+                        value={item.price}
+                        onChange={(e) => setCatalog(catalog.map((x) => x._id === item._id ? { ...x, price: Number(e.target.value) } : x))}
+                      />
+                    </label>
+                    <label style={{ maxWidth: 95, margin: 0 }}>ETA
+                      <input
+                        value={item.etaLabel || ''}
+                        onChange={(e) => setCatalog(catalog.map((x) => x._id === item._id ? { ...x, etaLabel: e.target.value } : x))}
+                      />
+                    </label>
+                  </div>
+                </div>
+                <div className="row" style={{ gap: 8, marginTop: 10, justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label style={{ margin: 0, fontSize: 12 }}>
+                    Change image:
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => onFilePick(e.target.files?.[0], (url) => run(() => api.patch(`/categories/items/${item._id}`, { imageData: url }), 'Image updated'))}
+                    />
+                  </label>
+                  <div className="row" style={{ gap: 6 }}>
+                    <button className="btn" onClick={() => run(() => api.patch(`/categories/items/${item._id}`, { price: Number(item.price), etaLabel: item.etaLabel }), 'Price & ETA saved')}>
+                      Save
+                    </button>
+                    <button className="btn ghost" onClick={() => run(() => api.patch(`/categories/items/${item._id}`, { isActive: !item.isActive }), 'Visibility updated')}>
+                      {item.isActive ? 'Hide' : 'Show'}
+                    </button>
+                    <button className="btn ghost" onClick={() => run(() => api.delete(`/categories/items/${item._id}`), 'Item deleted')}>
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

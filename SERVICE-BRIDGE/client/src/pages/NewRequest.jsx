@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, errorText } from '../api.js';
 import { CITIES } from '../cities.js';
 import '../phase2.css';
 
 export default function NewRequest() {
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const initCat = params.get('category') || '';
+  const initService = params.get('service') || '';
+  const initPrice = params.get('price') || '';
+  const initDesc = initService
+    ? `${initService}${initPrice ? ` (Catalog price: ₹${initPrice})` : ''}`
+    : '';
   const today = new Date().toISOString().slice(0, 10);
   const [cats, setCats] = useState([]);
   const [city, setCity] = useState('Shivamogga');
   const [gps, setGps] = useState(null);
-  const [f, setF] = useState({ category: '', description: '', address: '', preferredDate: today, preferredTime: '10:00', urgency: 'normal', instructions: '' });
+  const [f, setF] = useState({ category: initCat, description: initDesc, address: '', preferredDate: today, preferredTime: '10:00', urgency: 'normal', instructions: '' });
   const [error, setError] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   useEffect(() => { api.get('/categories').then((r) => setCats(r.data.data.items)); }, []);

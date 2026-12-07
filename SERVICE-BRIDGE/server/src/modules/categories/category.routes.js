@@ -5,6 +5,8 @@ import { validate } from '../../middleware/validate.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { ServiceCategory } from './category.model.js';
+import { ServiceItem } from './serviceItem.model.js';
+import { ensureDefaultServiceItems } from './defaultServiceItems.js';
 import { Professional } from '../professionals/professional.model.js';
 import { Booking } from '../bookings/booking.model.js';
 import { ServiceRequest } from '../serviceRequests/serviceRequest.model.js';
@@ -13,9 +15,59 @@ import { AuditLog } from '../admin/auditLog.model.js';
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const createSchema = z.object({ name: z.string().trim().min(2).max(60) });
 const updateSchema = z.object({ name: z.string().trim().min(2).max(60).optional(), isActive: z.boolean().optional(), commissionPercent: z.coerce.number().min(0).max(50).optional() });
+const validImage = (v) => !v || /^https?:\/\/.+$/i.test(v) || /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(v);
+const itemCreateSchema = z.object({
+  categorySlug: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(2).max(80),
+  price: z.coerce.number().int('Whole rupees only').min(1).max(1000000),
+  etaLabel: z.string().trim().max(30).optional().default('45 mins'),
+  imageData: z.string().max(350000).refine(validImage, 'Use a valid image URL or uploaded PNG/JPEG/WebP image').optional().default(''),
+  isActive: z.boolean().optional().default(true),
+});
+const itemUpdateSchema = z.object({
+  categorySlug: z.string().trim().min(1).max(60).optional(),
+  name: z.string().trim().min(2).max(80).optional(),
+  price: z.coerce.number().int('Whole rupees only').min(1).max(1000000).optional(),
+  etaLabel: z.string().trim().max(30).optional(),
+  imageData: z.string().max(350000).refine(validImage, 'Use a valid image URL or uploaded PNG/JPEG/WebP image').optional(),
+  isActive: z.boolean().optional(),
+});
 
 const router = Router();
 router.use(protect);
+
+// Admin-only service catalog items (prices, ETA & images)
+router.get('/items', authorize('admin'), asyncHandler(async (req, res) => {
+  await ensureDefaultServiceItems();
+  const items = await ServiceItem.find().sort({ categorySlug: 1, createdAt: 1 });
+  res.json({ success: true, data: { items } });
+}));
+
+router.post('/items', authorize('admin'), validate(itemCreateSchema), asyncHandler(async (req, res) => {
+  const cat = await ServiceCategory.findOne({ slug: req.body.categorySlug });
+  if (!cat) throw new ApiError(400, 'Selected service category does not exist');
+  const item = await ServiceItem.create(req.body);
+  await AuditLog.create({ adminId: req.user._id, action: 'service_item_create', targetType: 'ServiceItem', targetId: item._id });
+  res.status(201).json({ success: true, data: { item } });
+}));
+
+router.patch('/items/:itemId', authorize('admin'), validate(itemUpdateSchema), asyncHandler(async (req, res) => {
+  if (req.body.categorySlug) {
+    const cat = await ServiceCategory.findOne({ slug: req.body.categorySlug });
+    if (!cat) throw new ApiError(400, 'Selected service category does not exist');
+  }
+  const item = await ServiceItem.findByIdAndUpdate(req.params.itemId, req.body, { new: true, runValidators: true });
+  if (!item) throw new ApiError(404, 'Service item not found');
+  await AuditLog.create({ adminId: req.user._id, action: 'service_item_update', targetType: 'ServiceItem', targetId: item._id });
+  res.json({ success: true, data: { item } });
+}));
+
+router.delete('/items/:itemId', authorize('admin'), asyncHandler(async (req, res) => {
+  const item = await ServiceItem.findByIdAndDelete(req.params.itemId);
+  if (!item) throw new ApiError(404, 'Service item not found');
+  await AuditLog.create({ adminId: req.user._id, action: 'service_item_delete', targetType: 'ServiceItem', targetId: item._id });
+  res.json({ success: true });
+}));
 
 // Authenticated service overview: category info + approved professionals for all signed-in users; analytics for admin only
 router.get('/:slug/overview', asyncHandler(async (req, res) => {
@@ -26,6 +78,9 @@ router.get('/:slug/overview', asyncHandler(async (req, res) => {
     : await ServiceCategory.findOne({ slug, isActive: true }).select('name slug');
 
   if (!category) throw new ApiError(404, 'Service category not found');
+
+  await ensureDefaultServiceItems();
+  const services = await ServiceItem.find({ ...(isAll ? {} : { categorySlug: slug }), isActive: true }).sort({ createdAt: 1 });
 
   const proFilter = isAll ? { status: 'approved' } : { status: 'approved', categories: slug };
   const pros = await Professional.find(proFilter)
@@ -81,6 +136,7 @@ router.get('/:slug/overview', asyncHandler(async (req, res) => {
     success: true,
     data: {
       service: { name: category.name, slug: category.slug },
+      services,
       analytics,
       professionals,
     },
