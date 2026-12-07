@@ -121,16 +121,18 @@ export default function Landing() {
           </div>
         </section>
       )}
-      <section className="band">
-        <div className="wrap">
-          <h2>{user?.role === 'professional' ? 'Your workflow' : 'How it works'}</h2>
-          <div className="grid">
-            {(user?.role === 'professional' ? proSteps : customerSteps).map(([t, d], i) => (
-              <div className="card" key={t}><span className="num">{i + 1}</span><h3>{t}</h3><p>{d}</p></div>
-            ))}
+      {user?.role !== 'admin' && (
+        <section className="band">
+          <div className="wrap">
+            <h2>{user?.role === 'professional' ? 'Your workflow' : 'How it works'}</h2>
+            <div className="grid">
+              {(user?.role === 'professional' ? proSteps : customerSteps).map(([t, d], i) => (
+                <div className="card" key={t}><span className="num">{i + 1}</span><h3>{t}</h3><p>{d}</p></div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       <footer
   className="foot"
   style={{ padding: '10px 16px', fontSize: '12px', lineHeight: 1.35 }}
