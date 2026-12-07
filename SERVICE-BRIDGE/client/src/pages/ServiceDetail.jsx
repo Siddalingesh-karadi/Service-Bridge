@@ -107,7 +107,13 @@ export default function ServiceDetail() {
                 <div>
                   <div style={{ position: 'relative', height: 112, borderRadius: 12, background: '#f3f6f4', display: 'grid', placeItems: 'center', overflow: 'hidden', marginBottom: 12 }}>
                     {item.imageData ? (
-                      <img src={item.imageData} alt={item.name} style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} />
+                      <img
+                        src={item.imageData}
+                        alt={item.name}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }}
+                      />
                     ) : (
                       <span style={{ fontSize: 26, fontWeight: 800, color: 'var(--g)' }}>{item.name.slice(0, 2).toUpperCase()}</span>
                     )}

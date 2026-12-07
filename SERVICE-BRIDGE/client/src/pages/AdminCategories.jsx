@@ -143,7 +143,16 @@ export default function AdminCategories() {
                 <div className="row" style={{ gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
                   <div className="row" style={{ gap: 12, alignItems: 'center' }}>
                     {item.imageData ? (
-                      <img src={item.imageData} alt={item.name} style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10, background: '#f2f7f4' }} />
+                      <img
+                        src={item.imageData}
+                        alt={item.name}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          setMsg({ t: `Image URL for "${item.name}" could not be loaded. Use a direct image link (.jpg/.png/.webp) or Upload image.`, ok: false });
+                        }}
+                        style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10, background: '#f2f7f4' }}
+                      />
                     ) : (
                       <div style={{ width: 56, height: 56, borderRadius: 10, background: '#eff6f2', display: 'grid', placeItems: 'center', fontWeight: 700, color: 'var(--g)' }}>
                         {item.name.slice(0, 2).toUpperCase()}
