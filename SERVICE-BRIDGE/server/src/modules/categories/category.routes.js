@@ -73,16 +73,19 @@ router.delete('/items/:itemId', authorize('admin'), asyncHandler(async (req, res
 router.get('/:slug/overview', asyncHandler(async (req, res) => {
   const { slug } = req.params;
   const isAll = slug === 'all';
+  const acSlugs = ['ac-repair', 'ac-install-and-repair'];
+  const slugList = acSlugs.includes(slug) ? acSlugs : [slug];
+
   const category = isAll
     ? { name: 'All Services', slug: 'all', isActive: true }
-    : await ServiceCategory.findOne({ slug, isActive: true }).select('name slug');
+    : await ServiceCategory.findOne({ slug: { $in: slugList }, isActive: true }).select('name slug');
 
   if (!category) throw new ApiError(404, 'Service category not found');
 
   await ensureDefaultServiceItems();
-  const services = await ServiceItem.find({ ...(isAll ? {} : { categorySlug: slug }), isActive: true }).sort({ createdAt: 1 });
+  const services = await ServiceItem.find({ ...(isAll ? {} : { categorySlug: { $in: slugList } }), isActive: true }).sort({ createdAt: 1 });
 
-  const proFilter = isAll ? { status: 'approved' } : { status: 'approved', categories: slug };
+  const proFilter = isAll ? { status: 'approved' } : { status: 'approved', categories: { $in: slugList } };
   const pros = await Professional.find(proFilter)
     .sort({ ratingAvg: -1, experienceYears: -1 })
     .limit(50)
@@ -106,7 +109,7 @@ router.get('/:slug/overview', asyncHandler(async (req, res) => {
   if (req.user.role === 'admin') {
     const reqIds = isAll
       ? null
-      : (await ServiceRequest.find({ category: slug }).select('_id')).map((r) => r._id);
+      : (await ServiceRequest.find({ category: { $in: slugList } }).select('_id')).map((r) => r._id);
     const completedJobs = isAll
       ? await Booking.countDocuments({ status: 'COMPLETED' })
       : (reqIds.length ? await Booking.countDocuments({ status: 'COMPLETED', requestId: { $in: reqIds } }) : 0);
