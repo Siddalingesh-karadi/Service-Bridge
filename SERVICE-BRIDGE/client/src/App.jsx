@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 import Brand from './Brand.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
@@ -32,33 +33,107 @@ import InstallAppButton from './components/InstallAppButton.jsx';
 
 function Nav() {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => { setOpen(false); }, [pathname]);
+
+  const close = () => setOpen(false);
+  const linkStyle = (active) => ({
+    display: 'block',
+    padding: '10px 14px',
+    borderRadius: 10,
+    fontWeight: 600,
+    color: active ? 'var(--g-dark)' : 'var(--ink)',
+    background: active ? 'var(--gl)' : 'transparent',
+    textDecoration: 'none',
+  });
+
   return (
-    <header className="nav">
-      <Brand />
-      <div className="row">
-        {user ? (
-          <>
-            <Link to="/dashboard">Dashboard</Link>
-            {user.role === 'customer' && <Link to="/customer/requests">My requests</Link>}
-            {user.role === 'customer' && <Link to="/customer/referrals">Refer a friend</Link>}
-            {user.role === 'professional' && <Link to="/professional/requests">Requests</Link>}
-            {user.role === 'professional' && <Link to="/professional/earnings">Earnings</Link>}
-            {user.role === 'professional' && <Link to="/professional/reviews">Reviews</Link>}
-            {(user.role === 'customer' || user.role === 'professional') && <Link to="/bookings">Bookings</Link>}
+    <>
+      <header className="nav">
+        <div className="row" style={{ gap: 10 }}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+            style={{ padding: '8px 12px' }}
+          >
+            ☰ Menu
+          </button>
+          <Brand />
+        </div>
+        <div className="row" style={{ gap: 8 }}>
+          <Link to="/" className="btn ghost">Home</Link>
+          {user ? (
             <NotificationBell />
-            <Link to="/profile">Profile</Link>
-            <button className="btn ghost" onClick={logout}>Log out</button>
-          </>
-        ) : (
-          <>
-            <Link to="/login">Log in</Link>
-            <Link to="/register" className="btn">Sign up</Link>
-            <Link to="/terms">Terms</Link>
-          </>
-        )}
-        <InstallAppButton />
-      </div>
-    </header>
+          ) : (
+            <>
+              <Link to="/login">Log in</Link>
+              <Link to="/register" className="btn">Sign up</Link>
+            </>
+          )}
+        </div>
+      </header>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation sidebar"
+          onClick={close}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 90,
+            background: 'rgba(16, 42, 35, 0.42)',
+            display: 'flex',
+          }}
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 280, maxWidth: '85vw', height: '100%',
+              background: '#ffffff', padding: 20,
+              boxShadow: '12px 0 40px rgba(16, 42, 35, 0.16)',
+              display: 'flex', flexDirection: 'column', gap: 6, overflowY: 'auto',
+            }}
+          >
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <Brand compact />
+              <button type="button" className="btn ghost" onClick={close} aria-label="Close menu" style={{ padding: '6px 10px' }}>✕</button>
+            </div>
+
+            <Link to="/" style={linkStyle(pathname === '/')} onClick={close}>Home</Link>
+            {user ? (
+              <>
+                <Link to="/dashboard" style={linkStyle(pathname === '/dashboard' || pathname === `/${user.role}`)} onClick={close}>Dashboard</Link>
+                {user.role === 'customer' && <Link to="/customer/requests" style={linkStyle(pathname.startsWith('/customer/requests'))} onClick={close}>My requests</Link>}
+                {user.role === 'customer' && <Link to="/customer/referrals" style={linkStyle(pathname === '/customer/referrals')} onClick={close}>Refer a friend</Link>}
+                {user.role === 'professional' && <Link to="/professional/requests" style={linkStyle(pathname === '/professional/requests')} onClick={close}>Requests</Link>}
+                {user.role === 'professional' && <Link to="/professional/earnings" style={linkStyle(pathname === '/professional/earnings')} onClick={close}>Earnings</Link>}
+                {user.role === 'professional' && <Link to="/professional/reviews" style={linkStyle(pathname === '/professional/reviews')} onClick={close}>Reviews</Link>}
+                {(user.role === 'customer' || user.role === 'professional') && <Link to="/bookings" style={linkStyle(pathname === '/bookings')} onClick={close}>Bookings</Link>}
+                <Link to="/notifications" style={linkStyle(pathname === '/notifications')} onClick={close}>Notifications</Link>
+                <Link to="/profile" style={linkStyle(pathname === '/profile')} onClick={close}>Profile</Link>
+                <div style={{ marginTop: 8, paddingTop: 10, borderTop: '1px solid var(--bd)', display: 'grid', gap: 8 }}>
+                  <InstallAppButton />
+                  <button type="button" className="btn ghost" style={{ justifyContent: 'center' }} onClick={() => { close(); logout(); }}>Log out</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <Link to="/login" style={linkStyle(pathname === '/login')} onClick={close}>Log in</Link>
+                <Link to="/register" style={linkStyle(pathname === '/register')} onClick={close}>Sign up</Link>
+                <Link to="/terms" style={linkStyle(pathname === '/terms')} onClick={close}>Terms</Link>
+                <div style={{ marginTop: 8, paddingTop: 10, borderTop: '1px solid var(--bd)' }}>
+                  <InstallAppButton />
+                </div>
+              </>
+            )}
+          </aside>
+        </div>
+      )}
+    </>
   );
 }
 
