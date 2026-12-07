@@ -58,7 +58,7 @@ function Nav() {
             className="btn ghost"
             onClick={() => setOpen(true)}
             aria-label="Open menu"
-            style={{ padding: '8px 10px', minWidth: 40 }}
+            style={{ width: 44, height: 44, minWidth: 44, padding: 0, justifyContent: 'center' }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <line x1="3" y1="6" x2="21" y2="6" />
