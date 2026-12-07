@@ -69,7 +69,6 @@ function Nav() {
           <Brand />
         </div>
         <div className="row" style={{ gap: 8 }}>
-          <Link to="/" className="btn ghost">Home</Link>
           {user ? (
             <NotificationBell />
           ) : (
