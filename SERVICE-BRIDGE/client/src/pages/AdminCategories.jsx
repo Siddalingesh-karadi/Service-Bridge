@@ -1,31 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
-
-function compressImage(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Could not read image file'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Unsupported image format'));
-      img.onload = () => {
-        const max = 360;
-        const scale = Math.min(1, max / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/webp', 0.82));
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
+import { compressImage } from '../utils/compressImage.js';
 
 export default function AdminCategories() {
   const [items, setItems] = useState([]);
@@ -179,7 +155,13 @@ export default function AdminCategories() {
                     </div>
                   </div>
                   <div className="row" style={{ gap: 8 }}>
-                    <label style={{ maxWidth: 95, margin: 0 }}>Price (₹)
+                    <label style={{ maxWidth: 160, margin: 0 }}>Name
+                      <input
+                        value={item.name}
+                        onChange={(e) => setCatalog(catalog.map((x) => x._id === item._id ? { ...x, name: e.target.value } : x))}
+                      />
+                    </label>
+                    <label style={{ maxWidth: 90, margin: 0 }}>Price (₹)
                       <input
                         type="number"
                         min="1"
@@ -188,7 +170,7 @@ export default function AdminCategories() {
                         onChange={(e) => setCatalog(catalog.map((x) => x._id === item._id ? { ...x, price: Number(e.target.value) } : x))}
                       />
                     </label>
-                    <label style={{ maxWidth: 95, margin: 0 }}>ETA
+                    <label style={{ maxWidth: 90, margin: 0 }}>ETA
                       <input
                         value={item.etaLabel || ''}
                         onChange={(e) => setCatalog(catalog.map((x) => x._id === item._id ? { ...x, etaLabel: e.target.value } : x))}
@@ -196,17 +178,32 @@ export default function AdminCategories() {
                     </label>
                   </div>
                 </div>
-                <div className="row" style={{ gap: 8, marginTop: 10, justifyContent: 'space-between', alignItems: 'center' }}>
-                  <label style={{ margin: 0, fontSize: 12 }}>
-                    Change image:
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={(e) => onFilePick(e.target.files?.[0], (url) => run(() => api.patch(`/categories/items/${item._id}`, { imageData: url }), 'Image updated'))}
-                    />
-                  </label>
+                <div className="row" style={{ gap: 8, marginTop: 10, justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                  <div className="row" style={{ gap: 8, alignItems: 'flex-end' }}>
+                    <label style={{ margin: 0, fontSize: 12, maxWidth: 190 }}>
+                      Upload image
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => onFilePick(e.target.files?.[0], (url) => run(() => api.patch(`/categories/items/${item._id}`, { imageData: url }), 'Image updated'))}
+                      />
+                    </label>
+                    <label style={{ margin: 0, fontSize: 12, maxWidth: 180 }}>
+                      Or image URL
+                      <input
+                        value={item.imageData?.startsWith('data:') ? '' : (item.imageData || '')}
+                        placeholder="https://..."
+                        onChange={(e) => setCatalog(catalog.map((x) => x._id === item._id ? { ...x, imageData: e.target.value } : x))}
+                      />
+                    </label>
+                    {item.imageData && (
+                      <button type="button" className="btn ghost" onClick={() => run(() => api.patch(`/categories/items/${item._id}`, { imageData: '' }), 'Image removed')}>
+                        Remove image
+                      </button>
+                    )}
+                  </div>
                   <div className="row" style={{ gap: 6 }}>
-                    <button className="btn" onClick={() => run(() => api.patch(`/categories/items/${item._id}`, { price: Number(item.price), etaLabel: item.etaLabel }), 'Price & ETA saved')}>
+                    <button className="btn" onClick={() => run(() => api.patch(`/categories/items/${item._id}`, { name: item.name, price: Number(item.price), etaLabel: item.etaLabel, imageData: item.imageData }), 'Service item saved')}>
                       Save
                     </button>
                     <button className="btn ghost" onClick={() => run(() => api.patch(`/categories/items/${item._id}`, { isActive: !item.isActive }), 'Visibility updated')}>

@@ -2,25 +2,71 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, errorText } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { compressImage } from '../utils/compressImage.js';
 
 export default function ServiceDetail() {
   const { slug } = useParams();
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(true);
+  const [prices, setPrices] = useState({});
+
+  const load = () => {
+    setError('');
+    return api.get(`/categories/${slug}/overview`)
+      .then((r) => {
+        setData(r.data.data);
+        const map = {};
+        (r.data.data.services || []).forEach((s) => { map[s._id] = s.price; });
+        setPrices(map);
+      })
+      .catch((err) => setError(errorText(err)))
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
     setLoading(true);
-    setError('');
-    api.get(`/categories/${slug}/overview`)
-      .then((r) => setData(r.data.data))
-      .catch((err) => setError(errorText(err)))
-      .finally(() => setLoading(false));
+    load();
   }, [slug]);
 
+  const adminPatch = async (id, body, okMsg) => {
+    setMsg('');
+    setError('');
+    try {
+      await api.patch(`/categories/items/${id}`, body);
+      await load();
+      setMsg(okMsg);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
+  const adminDelete = async (id) => {
+    setMsg('');
+    setError('');
+    try {
+      await api.delete(`/categories/items/${id}`);
+      await load();
+      setMsg('Service item deleted.');
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
+  const onAdminImagePick = async (id, file) => {
+    if (!file) return;
+    try {
+      const imageData = await compressImage(file);
+      await adminPatch(id, { imageData }, 'Image updated.');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   if (loading) return <main className="wrap"><p className="center">Loading service details…</p></main>;
-  if (error) {
+  if (error && !data) {
     return (
       <main className="wrap">
         <Link to="/">← Back to home</Link>
@@ -45,14 +91,17 @@ export default function ServiceDetail() {
           </Link>
         )}
         {user?.role === 'admin' && (
-          <Link to="/admin/categories" className="btn">Edit prices &amp; images</Link>
+          <Link to="/admin/categories" className="btn">+ Add / manage all services</Link>
         )}
       </div>
+
+      {msg && <p className="ok" role="status">{msg}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {services.length > 0 && (
         <section style={{ marginBottom: 28 }}>
           <h2>Available services</h2>
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))' }}>
             {services.map((item) => (
               <div className="card" key={item._id} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 14, textAlign: 'center' }}>
                 <div>
@@ -77,6 +126,7 @@ export default function ServiceDetail() {
                     ₹{Number(item.price).toLocaleString('en-IN')}
                   </div>
                 </div>
+
                 {user?.role === 'customer' && (
                   <Link
                     to={`/customer/requests/new?category=${encodeURIComponent(item.categorySlug)}&service=${encodeURIComponent(item.name)}&price=${item.price}`}
@@ -85,6 +135,42 @@ export default function ServiceDetail() {
                   >
                     Book
                   </Link>
+                )}
+
+                {user?.role === 'admin' && (
+                  <div style={{ display: 'grid', gap: 6, marginTop: 6, textAlign: 'left' }}>
+                    <div className="row" style={{ gap: 6 }}>
+                      <input
+                        type="number"
+                        min="1"
+                        max="1000000"
+                        value={prices[item._id] ?? item.price}
+                        onChange={(e) => setPrices({ ...prices, [item._id]: Number(e.target.value) })}
+                        aria-label={`Price for ${item.name}`}
+                        style={{ flex: 1, minWidth: 70 }}
+                      />
+                      <button type="button" className="btn" onClick={() => adminPatch(item._id, { price: Number(prices[item._id]) }, 'Price updated.')}>
+                        Save ₹
+                      </button>
+                    </div>
+                    <label className="btn ghost" style={{ justifyContent: 'center', cursor: 'pointer', fontSize: 12 }}>
+                      {item.imageData ? 'Change image' : 'Upload image'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        style={{ display: 'none' }}
+                        onChange={(e) => onAdminImagePick(item._id, e.target.files?.[0])}
+                      />
+                    </label>
+                    {item.imageData && (
+                      <button type="button" className="btn ghost" style={{ fontSize: 12 }} onClick={() => adminPatch(item._id, { imageData: '' }, 'Image removed.')}>
+                        Remove image
+                      </button>
+                    )}
+                    <button type="button" className="btn ghost" style={{ fontSize: 12 }} onClick={() => adminDelete(item._id)}>
+                      Delete service
+                    </button>
+                  </div>
                 )}
               </div>
             ))}
