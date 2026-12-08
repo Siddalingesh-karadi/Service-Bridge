@@ -36,7 +36,8 @@ The application also includes administrator workflows for professional review, s
 - Browse active service categories and search for approved nearby professionals using location, category, experience, and rating filters.
 - Create, view, and cancel open service requests. Requests include a description, address, coordinates, preferred date and time, urgency, and optional instructions.
 - Review quotations and professional summaries, then accept a quotation to create a booking. The request and accepted quotation are protected against multiple acceptances.
-- View bookings, confirm professional arrival and job completion using one-time codes, pay for completed services through the configured Razorpay flow, request refunds, submit reviews, and file complaints.
+- View bookings, confirm professional arrival and job completion using one-time codes, approve or reject mid-job extra parts/material charges, pay for completed services through the configured Razorpay flow, request refunds, submit reviews, and file complaints.
+- Switch the entire interface between **English, Kannada (`ಕನ್ನಡ`), and Hindi (`हिन्दी`)** from the header language selector.
 - View notifications, enable browser push notifications where configured, and view a referral code and referral status.
 
 ### Service professional
@@ -44,7 +45,7 @@ The application also includes administrator workflows for professional review, s
 - Register and manage a professional profile, service categories, skills, experience, documents, service location, and availability.
 - Submit a profile for administrator review. Professional approval includes Aadhaar-check review and a passed live video verification in the implemented review flow.
 - Browse eligible open requests within the configured 25 km matching range and send a quotation with price, optional estimated time, and message.
-- Manage bookings, confirm arrival and completion with customer-provided OTPs, view earnings and payout records, and view customer reviews.
+- Manage bookings, confirm arrival and completion with customer-provided OTPs, request customer approval for extra parts/materials purchased during a job, receive automated 24-hour and 2-hour IST upcoming-booking reminders, view earnings and payout records, and view customer reviews.
 - Use live video verification with an administrator through browser camera and microphone permissions.
 
 ### Administrator
@@ -59,7 +60,8 @@ The application also includes administrator workflows for professional review, s
 - Role-based REST API authentication and Socket.IO authentication use the same signed session token.
 - Booking lifecycle state changes use OTPs for arrival and completion. OTPs expire after five minutes, are limited to three generations per step, have a one-minute request cooldown, and allow a bounded number of verification attempts.
 - Razorpay order creation, signature verification, webhook processing, commission snapshots, payment records, and refund decisions are implemented. The gateway must be configured to use checkout.
-- In-app notifications, optional Web Push subscriptions, audit records for selected administrative actions, and WebRTC signalling for verification sessions are included.
+- In-app notifications, optional Web Push subscriptions, automated 24h/2h upcoming-booking reminders (IST), audit records for selected administrative actions, and WebRTC signalling for verification sessions are included.
+- Full client-side internationalization (`LanguageContext`) supporting English, Kannada, and Hindi.
 - The client is configured as an installable web app with a manifest and service worker.
 
 ## Architecture and technology
