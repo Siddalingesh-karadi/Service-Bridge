@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const schema = new mongoose.Schema(
   {
-    professionalId: { type: mongoose.Schema.Types.ObjectId, ref: 'Professional', required: true, index: true },
+    professionalId: { type: mongoose.Schema.Types.ObjectId, ref: 'Professional', required: true },
     adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     status: { type: String, enum: ['REQUESTED', 'LIVE', 'COMPLETED'], default: 'REQUESTED', index: true },
     result: { type: String, enum: ['PENDING', 'PASSED', 'FAILED'], default: 'PENDING' },

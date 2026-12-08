@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const schema = new mongoose.Schema(
   {
-    bookingId: { type: mongoose.Schema.Types.ObjectId, ref: 'Booking', required: true, index: true },
+    bookingId: { type: mongoose.Schema.Types.ObjectId, ref: 'Booking', required: true },
     customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     professionalId: { type: mongoose.Schema.Types.ObjectId, ref: 'Professional', required: true },
     amountPaise: { type: Number, required: true, min: 100 },
