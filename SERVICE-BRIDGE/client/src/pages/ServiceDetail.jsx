@@ -67,11 +67,11 @@ export default function ServiceDetail() {
     }
   };
 
-  if (loading) return <main className="wrap"><p className="center">Loading service details…</p></main>;
+  if (loading) return <main className="wrap"><p className="center">{t('loadingServiceDetails')}</p></main>;
   if (error && !data) {
     return (
       <main className="wrap">
-        <Link to="/">← Back to home</Link>
+        <Link to="/">{t('backToHome')}</Link>
         <p className="error" style={{ marginTop: 12 }}>{error}</p>
       </main>
     );
@@ -220,7 +220,7 @@ export default function ServiceDetail() {
       <h2>{t('professionals')} ({professionals.length})</h2>
       {professionals.length === 0 ? (
         <div className="card">
-          <p style={{ margin: 0 }}>No approved professionals are listed in this service yet.</p>
+          <p style={{ margin: 0 }}>{t('noProsInService')}</p>
         </div>
       ) : (
         <div className="grid">
@@ -228,13 +228,13 @@ export default function ServiceDetail() {
             <div className="card" key={p.id}>
               <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong>{p.name}</strong>
-                <span className="pill">{p.availability}</span>
+                <span className="pill">{p.availability === 'available' ? t('availAvailable') : p.availability === 'busy' ? t('availBusy') : t('availOffline')}</span>
               </div>
-              <p style={{ margin: '6px 0' }}><small>{p.city} · {p.experienceYears} yrs exp</small></p>
+              <p style={{ margin: '6px 0' }}><small>{p.city} · {t('yrsExpShort').replace('{n}', p.experienceYears)}</small></p>
               <p style={{ margin: '4px 0' }}>
-                <small>{p.ratingCount > 0 ? `${p.ratingAvg} ★ (${p.ratingCount} reviews)` : 'New professional'}</small>
+                <small>{p.ratingCount > 0 ? `${p.ratingAvg} ★ (${t('reviewsCount').replace('{n}', p.ratingCount)})` : t('newProfessional')}</small>
               </p>
-              {p.skills?.length > 0 && <p style={{ margin: '6px 0' }}><small>Skills: {p.skills.join(', ')}</small></p>}
+              {p.skills?.length > 0 && <p style={{ margin: '6px 0' }}><small>{t('skillsLabel')}: {p.skills.join(', ')}</small></p>}
               {p.bio && <p style={{ margin: '6px 0 0' }}><small>{p.bio}</small></p>}
             </div>
           ))}

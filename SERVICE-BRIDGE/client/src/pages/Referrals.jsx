@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import '../phase2.css';
 
 const inr = (paise) => `₹${(paise / 100).toFixed(2)}`;
 
 export default function Referrals() {
+  const { t } = useLang();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -34,38 +36,38 @@ export default function Referrals() {
 
   return (
     <main className="wrap">
-      <Link to="/customer">Back to finding professionals</Link>
-      <h1>Refer a friend</h1>
-      <p>Invite a friend to join ServiceBridge as a customer.</p>
+      <Link to="/customer">{t('backToFindingPros')}</Link>
+      <h1>{t('referFriend')}</h1>
+      <p>{t('referFriendDesc')}</p>
 
       <section className="card">
-        <h2>Your invite</h2>
-        <label>Referral code<input value={data.referralCode} readOnly /></label>
-        <label>Share this link<input value={inviteLink} readOnly /></label>
+        <h2>{t('yourInvite')}</h2>
+        <label>{t('referralCode')}<input value={data.referralCode} readOnly /></label>
+        <label>{t('shareThisLink')}<input value={inviteLink} readOnly /></label>
         <div className="row">
-          <button className="btn" onClick={copyInvite}>{copied ? 'Copied!' : 'Copy invite link'}</button>
-          <Link to="/terms">Referral terms</Link>
+          <button className="btn" onClick={copyInvite}>{copied ? t('copied') : t('copyInviteLink')}</button>
+          <Link to="/terms">{t('referralTerms')}</Link>
         </div>
-        <small>When your friend completes and pays for their first booking, you earn {inr(data.rewardPaise)} in demo credit. Demo credit is for display only; it cannot be withdrawn or used as a payment.</small>
+        <small>{t('referralCreditNote').replace('{amt}', inr(data.rewardPaise))}</small>
       </section>
 
       {error && <p className="error" role="alert">{error}</p>}
 
       <section className="grid" style={{ marginTop: 20 }}>
-        <div className="card"><small>Friends invited</small><strong style={{ fontSize: 22 }}>{data.summary.total}</strong></div>
-        <div className="card"><small>Waiting for first paid booking</small><strong style={{ fontSize: 22 }}>{data.summary.pending}</strong></div>
-        <div className="card"><small>Demo credit earned</small><strong style={{ fontSize: 22 }}>{inr(data.summary.demoCreditPaise)}</strong></div>
+        <div className="card"><small>{t('friendsInvited')}</small><strong style={{ fontSize: 22 }}>{data.summary.total}</strong></div>
+        <div className="card"><small>{t('waitingFirstPaid')}</small><strong style={{ fontSize: 22 }}>{data.summary.pending}</strong></div>
+        <div className="card"><small>{t('demoCreditEarned')}</small><strong style={{ fontSize: 22 }}>{inr(data.summary.demoCreditPaise)}</strong></div>
       </section>
 
-      <h2>Your referrals</h2>
-      {data.items.length === 0 ? <p>No referrals yet. Share your invite link with a friend.</p> : (
+      <h2>{t('yourReferrals')}</h2>
+      {data.items.length === 0 ? <p>{t('noReferralsYet')}</p> : (
         <div className="grid">
           {data.items.map((item) => (
             <article className="card" key={item._id}>
-              <strong>Customer referral</strong>
+              <strong>{t('customerReferral')}</strong>
               <span className={`badge ${item.status === 'PENDING' ? 'pending' : item.status === 'REVERSED' ? 'rejected' : ''}`}>{item.status}</span>
-              <small>Joined {new Date(item.createdAt).toLocaleDateString()}</small>
-              {item.status === 'REWARDED' && <small>Demo credit earned: {inr(item.rewardPaise)}</small>}
+              <small>{t('joinedOn')} {new Date(item.createdAt).toLocaleDateString()}</small>
+              {item.status === 'REWARDED' && <small>{t('demoCreditEarned')}: {inr(item.rewardPaise)}</small>}
               {item.status === 'REVERSED' && <small>Credit was reversed after the qualifying booking was refunded.</small>}
             </article>
           ))}

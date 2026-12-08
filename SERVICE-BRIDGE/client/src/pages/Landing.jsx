@@ -82,7 +82,7 @@ export default function Landing() {
               <div className="card">
                 <small>{t('totalEarnedNet')}</small>
                 <strong style={{ fontSize: 24, display: 'block', marginTop: 4 }}>{inr(proStats.netPaise)}</strong>
-                <small>Paid: {inr(proStats.paidPaise)} · Pending: {inr(proStats.pendingPaise)}</small>
+                <small>{t('paid')}: {inr(proStats.paidPaise)} · {t('pending')}: {inr(proStats.pendingPaise)}</small>
               </div>
               <div className="card">
                 <small>{t('completedJobs')}</small>
@@ -138,10 +138,10 @@ export default function Landing() {
         className="foot"
         style={{ padding: '10px 16px', fontSize: '12px', lineHeight: 1.35 }}
       >
-        ServiceBridge · PESITM, Shivamogga
+        {t('footerCollege')}
         <br />
-        <p style={{ margin: '2px 0' }}>Contact: servicebridge57@gmail.com</p>
-        © {new Date().getFullYear()} ServiceBridge. All rights reserved.
+        <p style={{ margin: '2px 0' }}>{t('contactLabel')}: servicebridge57@gmail.com</p>
+        © {new Date().getFullYear()} ServiceBridge. {t('allRightsReserved')}
       </footer>
     </main>
   );

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, errorText } from '../api.js';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import ProfessionalLocation from './ProfessionalLocation.jsx';
 import VideoVerificationCard from './VideoVerificationCard.jsx';
 import '../phase2.css';
 
-const LABEL = { pending: 'Pending', under_review: 'Under review', approved: 'Approved', rejected: 'Rejected', suspended: 'Suspended', removed: 'Removed' };
 const split = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
 const EDITABLE = ['pending', 'rejected'];
 
 function CameraPhoto({ profile, canCapture, onSaved, setMessage }) {
+  const { t } = useLang();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [cameraOn, setCameraOn] = useState(false);
@@ -72,21 +73,23 @@ function CameraPhoto({ profile, canCapture, onSaved, setMessage }) {
 
   return (
     <section className="card" style={{ display: 'grid', gap: 12 }}>
-      <p>Capture a small photo with your camera. You can preview it and retake it before saving. A camera photo is not a liveness check.</p>
-      {profile?.livePhotoData && <div><strong>Saved photo</strong><br /><img src={profile.livePhotoData} alt="Your saved profile photo" style={{ width: 180, maxWidth: '100%', borderRadius: 10, marginTop: 8 }} /></div>}
+      <p>{t('cameraPhotoDesc')}</p>
+      {profile?.livePhotoData && <div><strong>{t('savedPhoto')}</strong><br /><img src={profile.livePhotoData} alt="Your saved profile photo" style={{ width: 180, maxWidth: '100%', borderRadius: 10, marginTop: 8 }} /></div>}
       {cameraOn && <video ref={videoRef} autoPlay playsInline muted style={{ width: 320, maxWidth: '100%', borderRadius: 10, background: '#111' }} />}
-      {preview && <div><strong>Preview</strong><br /><img src={preview} alt="Camera photo preview" style={{ width: 240, maxWidth: '100%', borderRadius: 10, marginTop: 8 }} /></div>}
+      {preview && <div><strong>{t('preview')}</strong><br /><img src={preview} alt="Camera photo preview" style={{ width: 240, maxWidth: '100%', borderRadius: 10, marginTop: 8 }} /></div>}
       {canCapture && <div className="row">
-        {!cameraOn && <button type="button" className="btn ghost" onClick={openCamera}>{profile?.livePhotoData ? 'Retake photo' : 'Open camera'}</button>}
-        {cameraOn && <><button type="button" className="btn" onClick={capture}>Capture photo</button><button type="button" className="btn ghost" onClick={stopCamera}>Close camera</button></>}
-        {preview && <><button type="button" className="btn" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save photo'}</button><button type="button" className="btn ghost" onClick={openCamera}>Retake</button></>}
+        {!cameraOn && <button type="button" className="btn ghost" onClick={openCamera}>{profile?.livePhotoData ? t('retakePhoto') : t('openCamera')}</button>}
+        {cameraOn && <><button type="button" className="btn" onClick={capture}>{t('capturePhoto')}</button><button type="button" className="btn ghost" onClick={stopCamera}>{t('closeCamera')}</button></>}
+        {preview && <><button type="button" className="btn" disabled={busy} onClick={save}>{busy ? t('saving') : t('savePhoto')}</button><button type="button" className="btn ghost" onClick={openCamera}>{t('retake')}</button></>}
       </div>}
-      {!canCapture && !profile?.livePhotoData && <small>Photo capture is available while preparing your application.</small>}
+      {!canCapture && !profile?.livePhotoData && <small>{t('photoCaptureNote')}</small>}
     </section>
   );
 }
 
 export default function ProfessionalHome() {
+  const { t } = useLang();
+  const LABEL = { pending: t('statusPending'), under_review: t('statusUnderReview'), approved: t('statusApproved'), rejected: t('statusRejected'), suspended: t('statusSuspended'), removed: t('statusRemoved') };
   const [data, setData] = useState(null);
   const [form, setForm] = useState({ bio: '', categories: [], skills: '', experienceYears: 0, serviceAreas: '', city: 'Shivamogga' });
   const [doc, setDoc] = useState({ docType: 'identity', documentRef: '', consent: false });
@@ -133,65 +136,65 @@ export default function ProfessionalHome() {
 
   return (
     <main className="wrap">
-      <h1>Professional dashboard</h1>
+      <h1>{t('proDashboard')}</h1>
       <div className="card">
-        <p>Application status: <span className={`badge ${p?.status || 'pending'}`}>{p ? LABEL[p.status] || p.status : 'Profile not created'}</span></p>
-        {p?.addedByAdmin && <p><strong>Added by admin</strong></p>}
-        {p?.status === 'rejected' && <p className="error">Reason: {p.rejectionReason}</p>}
-        {p?.status === 'under_review' && <p>An admin is reviewing your details.</p>}
-        {p?.status === 'approved' && <p>You are approved and can receive customer requests.</p>}
-        {p?.status === 'suspended' && <p className="error">Your account is suspended. Reason: {p.rejectionReason}</p>}
-        {p?.status === 'removed' && <p className="error">Your professional account was removed by an admin. Reason: {p.removalReason}</p>}
+        <p>{t('applicationStatus')}: <span className={`badge ${p?.status || 'pending'}`}>{p ? LABEL[p.status] || p.status : t('profileNotCreated')}</span></p>
+        {p?.addedByAdmin && <p><strong>{t('addedByAdmin')}</strong></p>}
+        {p?.status === 'rejected' && <p className="error">{t('reasonLabel')}: {p.rejectionReason}</p>}
+        {p?.status === 'under_review' && <p>{t('underReviewNote')}</p>}
+        {p?.status === 'approved' && <p>{t('approvedNote')}</p>}
+        {p?.status === 'suspended' && <p className="error">{t('suspendedNote')} {t('reasonLabel')}: {p.rejectionReason}</p>}
+        {p?.status === 'removed' && <p className="error">{t('removedNote')} {t('reasonLabel')}: {p.removalReason}</p>}
       </div>
       {msg.text && <p className={msg.type === 'error' ? 'error' : 'ok'} role="alert">{msg.text}</p>}
 
-      <h2>1. Your profile</h2>
-      <form className="card" onSubmit={(e) => { e.preventDefault(); run(() => api.put('/professionals/profile', { ...form, skills: split(form.skills), serviceAreas: split(form.serviceAreas), experienceYears: Number(form.experienceYears) }), 'Profile saved'); }}>
+      <h2>{t('stepYourProfile')}</h2>
+      <form className="card" onSubmit={(e) => { e.preventDefault(); run(() => api.put('/professionals/profile', { ...form, skills: split(form.skills), serviceAreas: split(form.serviceAreas), experienceYears: Number(form.experienceYears) }), t('profileSaved')); }}>
         <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 12 }}>
           <div className="checks">{cats.map((c) => <label key={c.slug}><input type="checkbox" checked={form.categories.includes(c.slug)} onChange={() => toggle(c.slug)} />{c.name}</label>)}</div>
-          <label>About you<input value={form.bio} onChange={set('bio')} maxLength={500} /></label>
-          <label>Skills (comma separated)<input value={form.skills} onChange={set('skills')} /></label>
-          <label>Years of experience<input type="number" min="0" max="60" value={form.experienceYears} onChange={set('experienceYears')} /></label>
-          <label>Service areas (comma separated)<input value={form.serviceAreas} onChange={set('serviceAreas')} /></label>
-          <label>City<select value={form.city} onChange={set('city')}><option>Shivamogga</option><option>Bengaluru</option></select></label>
-          <button className="btn">Save profile</button>
+          <label>{t('aboutYou')}<input value={form.bio} onChange={set('bio')} maxLength={500} /></label>
+          <label>{t('skillsComma')}<input value={form.skills} onChange={set('skills')} /></label>
+          <label>{t('yearsOfExp')}<input type="number" min="0" max="60" value={form.experienceYears} onChange={set('experienceYears')} /></label>
+          <label>{t('serviceAreasComma')}<input value={form.serviceAreas} onChange={set('serviceAreas')} /></label>
+          <label>{t('city')}<select value={form.city} onChange={set('city')}><option>Shivamogga</option><option>Bengaluru</option></select></label>
+          <button className="btn">{t('saveProfile')}</button>
         </fieldset>
       </form>
 
       {p && <>
-        <h2>2. Aadhaar check</h2>
+        <h2>{t('stepAadhaarCheck')}</h2>
         <div className="card">
-          <p>For this demo, use a dummy 12-digit number only. The server checks its format and checksum, then keeps only the last four digits and a one-way fingerprint. This is not government identity verification.</p>
-          <p>Status: <span className={`badge ${p.aadhaarStatus === 'approved' ? '' : p.aadhaarStatus === 'rejected' ? 'rejected' : 'pending'}`}>{(p.aadhaarStatus || 'not_submitted').replace('_', ' ')}</span>{p.aadhaarLast4 && <> · Last four digits: <strong>•••• {p.aadhaarLast4}</strong></>} · Checksum: {p.aadhaarLast4 ? (p.aadhaarChecksumValid ? 'valid' : 'invalid') : 'not checked'}</p>
-          {p.aadhaarReviewNote && <p>Admin note: {p.aadhaarReviewNote}</p>}
+          <p>{t('aadhaarDemoNote')}</p>
+          <p>{t('status')}: <span className={`badge ${p.aadhaarStatus === 'approved' ? '' : p.aadhaarStatus === 'rejected' ? 'rejected' : 'pending'}`}>{(p.aadhaarStatus || 'not_submitted').replace('_', ' ')}</span>{p.aadhaarLast4 && <> · {t('lastFourDigits')}: <strong>•••• {p.aadhaarLast4}</strong></>} · {t('checksumLabel')}: {p.aadhaarLast4 ? (p.aadhaarChecksumValid ? t('valid') : t('invalid')) : t('notChecked')}</p>
+          {p.aadhaarReviewNote && <p>{t('adminNote')}: {p.aadhaarReviewNote}</p>}
           {editable && p.aadhaarStatus !== 'approved' && <form onSubmit={submitAadhaar} style={{ display: 'grid', gap: 10 }}>
-            <label>12-digit demo Aadhaar number<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} pattern="[0-9]{12}" value={aadhaarNumber} onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, '').slice(0, 12))} required /></label>
-            <label className="checks"><input type="checkbox" checked={aadhaarConsent} onChange={(e) => setAadhaarConsent(e.target.checked)} required />I consent to the format/checksum check and duplicate detection for this demo.</label>
-            <button className="btn ghost" disabled={aadhaarNumber.length !== 12 || !aadhaarConsent}>Send Aadhaar check for admin review</button>
+            <label>{t('demoAadhaarLabel')}<input type="password" inputMode="numeric" autoComplete="off" maxLength={12} pattern="[0-9]{12}" value={aadhaarNumber} onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, '').slice(0, 12))} required /></label>
+            <label className="checks"><input type="checkbox" checked={aadhaarConsent} onChange={(e) => setAadhaarConsent(e.target.checked)} required />{t('aadhaarConsentText')}</label>
+            <button className="btn ghost" disabled={aadhaarNumber.length !== 12 || !aadhaarConsent}>{t('sendAadhaarReview')}</button>
           </form>}
         </div>
 
-        <h2>3. Live photo</h2>
+        <h2>{t('stepLivePhoto')}</h2>
         <CameraPhoto profile={p} canCapture={photoEditable} onSaved={load} setMessage={setMsg} />
         {p.status === 'under_review' && <VideoVerificationCard />}
         {editable && (
           <>
-            <h2>4. Submit for review</h2>
-            <p>The admin can approve only after the Aadhaar check, camera photo, and passed video verification are complete.</p>
-            <button className="btn" disabled={!p.aadhaarLast4 || !p.aadhaarChecksumValid || !p.livePhotoCapturedAt} onClick={() => run(() => api.post('/professionals/submit'), 'Submitted for review')}>Submit for verification</button>
+            <h2>{t('stepSubmitReview')}</h2>
+            <p>{t('submitReviewNote')}</p>
+            <button className="btn" disabled={!p.aadhaarLast4 || !p.aadhaarChecksumValid || !p.livePhotoCapturedAt} onClick={() => run(() => api.post('/professionals/submit'), t('submittedForReview'))}>{t('submitForVerification')}</button>
           </>
         )}
 
-        <h2>5. Other verification documents (optional)</h2>
+        <h2>{t('stepOtherDocs')}</h2>
         <div className="card">
-          <p>Do not enter real ID numbers here. Use demo references only.</p>
+          <p>{t('otherDocsNote')}</p>
           <ul>{data.documents.map((d) => <li key={d._id}>{d.docType}: {d.documentRef}</li>)}</ul>
           {editable && (
-            <form onSubmit={(e) => { e.preventDefault(); run(() => api.post('/professionals/documents', doc), 'Document added'); }} style={{ display: 'grid', gap: 12 }}>
-              <label>Type<select value={doc.docType} onChange={(e) => setDoc({ ...doc, docType: e.target.value })}><option value="identity">Identity</option><option value="address">Address</option><option value="skill_certificate">Skill certificate</option></select></label>
-              <label>Demo reference<input value={doc.documentRef} onChange={(e) => setDoc({ ...doc, documentRef: e.target.value })} /></label>
-              <label className="checks"><input type="checkbox" checked={doc.consent} onChange={(e) => setDoc({ ...doc, consent: e.target.checked })} />I consent to ServiceBridge using this only for verification.</label>
-              <button className="btn ghost">Add document</button>
+            <form onSubmit={(e) => { e.preventDefault(); run(() => api.post('/professionals/documents', doc), t('documentAdded')); }} style={{ display: 'grid', gap: 12 }}>
+              <label>{t('docType')}<select value={doc.docType} onChange={(e) => setDoc({ ...doc, docType: e.target.value })}><option value="identity">{t('identityDoc')}</option><option value="address">{t('addressDoc')}</option><option value="skill_certificate">{t('skillCertificate')}</option></select></label>
+              <label>{t('demoReference')}<input value={doc.documentRef} onChange={(e) => setDoc({ ...doc, documentRef: e.target.value })} /></label>
+              <label className="checks"><input type="checkbox" checked={doc.consent} onChange={(e) => setDoc({ ...doc, consent: e.target.checked })} />{t('docConsentText')}</label>
+              <button className="btn ghost">{t('addDocument')}</button>
             </form>
           )}
         </div>

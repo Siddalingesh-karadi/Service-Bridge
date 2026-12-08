@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { useAuth } from '../AuthContext.jsx';
+import { useLang } from '../i18n/LanguageContext.jsx';
 
 export default function InstallAppButton() {
   const { user } = useAuth();
+  const { t } = useLang();
   const [installPrompt, setInstallPrompt] = useState(null);
   const [installed, setInstalled] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -49,7 +51,7 @@ export default function InstallAppButton() {
     return (
       <>
         <button type="button" className="btn ghost install-app-btn" onClick={() => setShowQr(true)}>
-          Phone QR
+          {t('phoneQr')}
         </button>
         {showQr && (
           <div
@@ -68,20 +70,20 @@ export default function InstallAppButton() {
               onClick={(e) => e.stopPropagation()}
               style={{ maxWidth: 320, width: '100%', textAlign: 'center', padding: 24 }}
             >
-              <h3 style={{ marginTop: 0 }}>Open on your phone</h3>
+              <h3 style={{ marginTop: 0 }}>{t('openOnPhone')}</h3>
               <p style={{ margin: '6px 0 14px', color: 'var(--mut)', fontSize: 14 }}>
-                Scan this QR code with your phone camera to open and install ServiceBridge.
+                {t('scanQrDesc')}
               </p>
               {qrUrl ? (
                 <img src={qrUrl} alt="QR code to open ServiceBridge on phone" style={{ width: 220, height: 220, borderRadius: 12, border: '1px solid var(--bd)' }} />
               ) : (
-                <p>Generating QR…</p>
+                <p>{t('generatingQr')}</p>
               )}
               <p style={{ margin: '10px 0 14px', fontSize: 12, color: 'var(--mut)', wordBreak: 'break-all' }}>
                 {window.location.origin}
               </p>
               <button type="button" className="btn" style={{ width: '100%' }} onClick={() => setShowQr(false)}>
-                Close
+                {t('close')}
               </button>
             </div>
           </div>
@@ -109,7 +111,7 @@ export default function InstallAppButton() {
 
   return (
     <span className="install-app-wrap">
-      <button type="button" className="btn ghost install-app-btn" onClick={install}>Add to phone</button>
+      <button type="button" className="btn ghost install-app-btn" onClick={install}>{t('installApp')}</button>
       {help && <span className="install-app-help" role="status">{help}</span>}
     </span>
   );

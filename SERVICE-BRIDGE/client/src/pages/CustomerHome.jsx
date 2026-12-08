@@ -57,29 +57,29 @@ export default function CustomerHome() {
           </label>
           <label>{t('distance')}
             <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))}>
-              {[5, 10, 25, 50].map((r) => <option key={r} value={r}>Within {r} km</option>)}
+              {[5, 10, 25, 50].map((r) => <option key={r} value={r}>{t('withinKm').replace('{r}', r)}</option>)}
             </select>
           </label>
           <label>{t('experience')}
             <select value={minExperience} onChange={(e) => setMinExperience(Number(e.target.value))}>
-              <option value={0}>Any</option><option value={2}>2+ years</option><option value={5}>5+ years</option>
+              <option value={0}>{t('any')}</option><option value={2}>{t('yearsPlus').replace('{n}', 2)}</option><option value={5}>{t('yearsPlus').replace('{n}', 5)}</option>
             </select>
           </label>
         </div>
-        <label style={{ maxWidth: 200 }}>{t('minRating')}<select value={minRating} onChange={(e) => setMinRating(Number(e.target.value))}><option value={0}>Any</option><option value={3}>3 stars and up</option><option value={4}>4 stars and up</option></select></label>
-        <small>The price filter comes with quotations.</small>
+        <label style={{ maxWidth: 200 }}>{t('minRating')}<select value={minRating} onChange={(e) => setMinRating(Number(e.target.value))}><option value={0}>{t('any')}</option><option value={3}>{t('starsAndUp').replace('{n}', 3)}</option><option value={4}>{t('starsAndUp').replace('{n}', 4)}</option></select></label>
+        <small>{t('priceFilterNote')}</small>
       </div>
       {msg && <p className="error" role="alert">{msg}</p>}
       {items && <MapView center={center} items={items} />}
-      <h2>{items === null ? 'Searching…' : `${items.length} professional(s) found`}</h2>
-      {items?.length === 0 && !msg && <p>No professionals found. Try a larger distance or another service.</p>}
+      <h2>{items === null ? t('searching') : t('prosFound').replace('{n}', items.length)}</h2>
+      {items?.length === 0 && !msg && <p>{t('noProsFound')}</p>}
       <div className="grid">
         {items?.map((i) => (
           <div className="card" key={i.id}>
-            <strong>{i.name}</strong> <span className="badge">Verified</span>
+            <strong>{i.name}</strong> <span className="badge">{t('verified')}</span>
             <span>{i.categories.join(', ')}</span>
-            <span>{i.ratingCount ? `★ ${i.ratingAvg} (${i.ratingCount} reviews)` : 'New, no reviews yet'}</span>
-            <span>{i.experienceYears} years experience · {i.distanceKm} km away · {i.availability}</span>
+            <span>{i.ratingCount ? `★ ${i.ratingAvg} (${t('reviewsCount').replace('{n}', i.ratingCount)})` : t('newNoReviews')}</span>
+            <span>{t('yearsExp').replace('{n}', i.experienceYears)} · {t('kmAway').replace('{n}', i.distanceKm)} · {i.availability === 'available' ? t('availAvailable') : i.availability === 'busy' ? t('availBusy') : t('availOffline')}</span>
             <ReviewList professionalId={i.id} />
           </div>
         ))}

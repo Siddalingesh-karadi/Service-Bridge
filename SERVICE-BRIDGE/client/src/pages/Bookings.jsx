@@ -37,6 +37,7 @@ function ReviewBox({ b, reload }) {
 }
 
 function ComplaintBox({ b, reload }) {
+  const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [type, setType] = useState('service_quality');
   const [description, setDescription] = useState('');
@@ -45,13 +46,13 @@ function ComplaintBox({ b, reload }) {
     e.preventDefault(); setErr('');
     try { await api.post('/complaints', { bookingId: b._id, type, description }); setOpen(false); await reload(); } catch (x) { setErr(errorText(x)); }
   }
-  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>Report a problem</button>;
+  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>{t('reportProblem')}</button>;
   return (
     <form onSubmit={send} style={{ display: 'grid', gap: 8 }}>
-      <label>Type<select value={type} onChange={(e) => setType(e.target.value)}><option value="service_quality">Service quality</option><option value="no_show">No show</option><option value="payment">Payment</option><option value="behaviour">Behaviour</option><option value="other">Other</option></select></label>
-      <label>What happened?<input value={description} onChange={(e) => setDescription(e.target.value)} required minLength={10} /></label>
+      <label>{t('complaintType')}<select value={type} onChange={(e) => setType(e.target.value)}><option value="service_quality">{t('serviceQuality')}</option><option value="no_show">{t('noShow')}</option><option value="payment">{t('payment')}</option><option value="behaviour">{t('behaviour')}</option><option value="other">{t('other')}</option></select></label>
+      <label>{t('whatHappened')}<input value={description} onChange={(e) => setDescription(e.target.value)} required minLength={10} /></label>
       {err && <p className="error" role="alert">{err}</p>}
-      <div className="row"><button className="btn">Send complaint</button><button type="button" className="btn ghost" onClick={() => setOpen(false)}>Close</button></div>
+      <div className="row"><button className="btn">{t('sendComplaint')}</button><button type="button" className="btn ghost" onClick={() => setOpen(false)}>{t('close')}</button></div>
     </form>
   );
 }

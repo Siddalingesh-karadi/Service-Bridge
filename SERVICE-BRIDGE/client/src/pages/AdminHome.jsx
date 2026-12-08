@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import '../phase2.css';
 
 const STATUSES = ['under_review', 'pending', 'approved', 'rejected', 'suspended', 'removed'];
 const ACTIVE_BOOKINGS_NOTE = 'Removal is blocked while the professional has active bookings.';
 
 export default function AdminHome() {
+  const { t } = useLang();
   const [status, setStatus] = useState('under_review');
   const [items, setItems] = useState([]);
   const [sel, setSel] = useState(null);
@@ -40,22 +42,22 @@ export default function AdminHome() {
   }
 
   const ADMIN_SECTIONS = [
-    { to: '/admin/categories', title: 'Service Categories', desc: 'Manage categories & commission %' },
-    { to: '/admin/payments', title: 'Payments & Payouts', desc: 'Orders, refunds & settlements' },
-    { to: '/admin/video', title: 'Video Verification', desc: 'Live verification sessions' },
-    { to: '/admin/complaints', title: 'Complaints', desc: 'Investigate & resolve issues' },
-    { to: '/admin/analytics', title: 'Analytics', desc: 'Platform metrics & revenue' },
+    { to: '/admin/categories', title: t('serviceCategories'), desc: t('serviceCategoriesDesc') },
+    { to: '/admin/payments', title: t('paymentsPayouts'), desc: t('paymentsPayoutsDesc') },
+    { to: '/admin/video', title: t('videoVerification'), desc: t('videoVerificationDesc') },
+    { to: '/admin/complaints', title: t('complaints'), desc: t('complaintsDesc') },
+    { to: '/admin/analytics', title: t('analytics'), desc: t('analyticsDesc') },
   ];
 
   return (
     <main className="wrap">
       <section className="card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 20, background: 'linear-gradient(135deg, #ffffff 0%, #eff8f3 100%)' }}>
         <div>
-          <span className="eyebrow">Admin Console</span>
-          <h1 style={{ margin: '4px 0 6px' }}>Professional Management</h1>
-          <p style={{ margin: 0, color: 'var(--mut)' }}>Review applications, verify Aadhaar &amp; video checks, and manage platform operations.</p>
+          <span className="eyebrow">{t('adminConsole')}</span>
+          <h1 style={{ margin: '4px 0 6px' }}>{t('proManagement')}</h1>
+          <p style={{ margin: 0, color: 'var(--mut)' }}>{t('adminConsoleSub')}</p>
         </div>
-        <Link to="/admin/professionals/new" className="btn">+ Add professional</Link>
+        <Link to="/admin/professionals/new" className="btn">{t('addProfessional')}</Link>
       </section>
 
       <div className="grid" style={{ marginBottom: 24 }}>
@@ -68,7 +70,7 @@ export default function AdminHome() {
       </div>
 
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <h2 style={{ margin: 0 }}>Applications &amp; Directory</h2>
+        <h2 style={{ margin: 0 }}>{t('appsDirectory')}</h2>
         <span className="pill">{items.length} {status.replace('_', ' ')}</span>
       </div>
       <div className="row" style={{ gap: 8, marginBottom: 16 }}>
@@ -90,7 +92,7 @@ export default function AdminHome() {
         <div style={{ display: 'grid', gap: 8, alignContent: 'start' }}>
           {items.length === 0 && (
             <div className="card">
-              <p style={{ margin: 0, color: 'var(--mut)' }}>No professionals with status <strong>{status.replace('_', ' ')}</strong>.</p>
+              <p style={{ margin: 0, color: 'var(--mut)' }}>{t('noProsWithStatus')}</p>
             </div>
           )}
           {items.map((i) => <button key={i._id} className={`item ${sel?.profile._id === i._id ? 'on' : ''}`} onClick={() => open(i._id)}><strong>{i.userId?.name}</strong>{i.addedByAdmin && <small> · Added by admin</small>}<br /><small>{i.categories.join(', ')} · {i.city}</small></button>)}
