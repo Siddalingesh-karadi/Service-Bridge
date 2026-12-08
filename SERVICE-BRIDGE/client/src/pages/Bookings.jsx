@@ -17,6 +17,7 @@ function loadRazorpay() {
 const STEP = { CONFIRMED: 'arrival', COMPLETION_PENDING: 'completion' };
 
 function ReviewBox({ b, reload }) {
+  const { t } = useLang();
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [err, setErr] = useState('');
@@ -26,11 +27,11 @@ function ReviewBox({ b, reload }) {
   }
   return (
     <form onSubmit={send} style={{ display: 'grid', gap: 8 }}>
-      <strong>Rate this professional</strong>
+      <strong>{t('rateProfessional')}</strong>
       <label>Rating<select value={rating} onChange={(e) => setRating(Number(e.target.value))}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{'★'.repeat(n)} ({n})</option>)}</select></label>
       <label>Comment (optional)<input value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} /></label>
       {err && <p className="error" role="alert">{err}</p>}
-      <button className="btn ghost">Submit review</button>
+      <button className="btn ghost">{t('submitReview')}</button>
     </form>
   );
 }
@@ -56,6 +57,7 @@ function ComplaintBox({ b, reload }) {
 }
 
 function BookingCard({ b, role, reload }) {
+  const { t } = useLang();
   const [otp, setOtp] = useState('');       // customer: the generated OTP shown on screen
   const [entry, setEntry] = useState('');   // professional: OTP typed in
   const [msg, setMsg] = useState({ t: '', ok: false });
@@ -118,30 +120,30 @@ function BookingCard({ b, role, reload }) {
       {role === 'customer' ? <small>Professional: {b.professionalId?.userId?.name}</small> : <small>Customer: {b.customerId?.name} · {b.requestId?.address}</small>}
 
       {role === 'customer' && ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'].includes(b.status) && <>
-        <button className="btn ghost" disabled={photoLoading} onClick={showProfessionalPhoto}>{photoLoading ? 'Loading photo…' : 'Check who arrives'}</button>
+        <button className="btn ghost" disabled={photoLoading} onClick={showProfessionalPhoto}>{photoLoading ? '…' : t('checkWhoArrives')}</button>
         {professionalPhoto && <img src={professionalPhoto} alt={`Camera photo of ${b.professionalId?.userId?.name || 'your professional'}`} style={{ width: 180, maxWidth: '100%', borderRadius: 10 }} />}
       </>}
       {role === 'customer' && b.status === 'CONFIRMED' && <small>When the professional arrives, check that it is the person you booked, then share the arrival OTP.</small>}
-      {role === 'customer' && kind && <button className="btn" onClick={generate}>{kind === 'arrival' ? 'Get arrival OTP' : 'Work is done: get completion OTP'}</button>}
-      {role === 'customer' && otp && <div><span style={{ fontSize: 28, fontWeight: 700, letterSpacing: 6 }}>{otp}</span><br /><small>Valid for 10 minutes. Mock delivery: shown here because no SMS provider is connected yet. Share it only with the professional at your door.</small></div>}
+      {role === 'customer' && kind && <button className="btn" onClick={generate}>{kind === 'arrival' ? t('getArrivalOtp') : t('getCompletionOtp')}</button>}
+      {role === 'customer' && otp && <div><span style={{ fontSize: 28, fontWeight: 700, letterSpacing: 6 }}>{otp}</span><br /><small>Valid for 10 minutes. Share it only with the professional at your door.</small></div>}
       {role === 'customer' && b.status === 'IN_PROGRESS' && <small>Work in progress.</small>}
 
       {role === 'professional' && kind && (
         <form onSubmit={(e) => { e.preventDefault(); act(() => api.post(`/otp/${b._id}/${kind}/verify`, { otp: entry }), kind === 'arrival' ? 'Verified. Work started.' : 'Job completed.').then(() => setEntry('')); }} style={{ display: 'grid', gap: 8 }}>
-          <label>{kind === 'arrival' ? 'Arrival OTP from customer' : 'Completion OTP from customer'}<input inputMode="numeric" maxLength={6} value={entry} onChange={(e) => setEntry(e.target.value)} required /></label>
-          <button className="btn">{kind === 'arrival' ? 'Verify and start work' : 'Verify and complete job'}</button>
+          <label>{kind === 'arrival' ? t('getArrivalOtp') : t('getCompletionOtp')}<input inputMode="numeric" maxLength={6} value={entry} onChange={(e) => setEntry(e.target.value)} required /></label>
+          <button className="btn">{kind === 'arrival' ? t('verifyStartWork') : t('verifyCompleteJob')}</button>
         </form>
       )}
-      {role === 'professional' && b.status === 'IN_PROGRESS' && <button className="btn" onClick={() => act(() => api.post(`/bookings/${b._id}/ready`))}>Mark work finished</button>}
+      {role === 'professional' && b.status === 'IN_PROGRESS' && <button className="btn" onClick={() => act(() => api.post(`/bookings/${b._id}/ready`))}>{t('markWorkFinished')}</button>}
       {role === 'professional' && b.status === 'COMPLETION_PENDING' && <small>Ask the customer to confirm the work and read out the completion OTP.</small>}
 
       {b.status === 'COMPLETED' && <span className={`badge ${b.paymentStatus === 'UNPAID' ? 'pending' : ''}`}>Payment: {b.paymentStatus}</span>}
-      {role === 'customer' && b.status === 'COMPLETED' && b.paymentStatus === 'UNPAID' && <button className="btn" onClick={pay}>Pay ₹{b.amountPaise / 100}</button>}
-      {role === 'customer' && b.status === 'COMPLETED' && b.paymentStatus === 'PAID' && <button className="btn ghost" onClick={refund}>Request refund</button>}
+      {role === 'customer' && b.status === 'COMPLETED' && b.paymentStatus === 'UNPAID' && <button className="btn" onClick={pay}>{t('pay')} ₹{b.amountPaise / 100}</button>}
+      {role === 'customer' && b.status === 'COMPLETED' && b.paymentStatus === 'PAID' && <button className="btn ghost" onClick={refund}>{t('requestRefund')}</button>}
       {role === 'customer' && b.status === 'COMPLETED' && !b.reviewed && <ReviewBox b={b} reload={reload} />}
       {role === 'customer' && b.reviewed && <span className="badge">Reviewed</span>}
       {b.status !== 'CANCELLED' && (b.complaintStatus ? <small>Your complaint: {b.complaintStatus.replace('_', ' ').toLowerCase()}</small> : <ComplaintBox b={b} reload={reload} />)}
-      {b.status === 'CONFIRMED' && <button className="btn ghost" onClick={cancel}>Cancel booking</button>}
+      {b.status === 'CONFIRMED' && <button className="btn ghost" onClick={cancel}>{t('cancelBooking')}</button>}
       {msg.t && <p className={msg.ok ? 'ok' : 'error'} role="alert">{msg.t}</p>}
     </div>
   );

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api, errorText } from '../api.js';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import '../phase2.css';
 
 function QuoteForm({ requestId, onDone }) {
+  const { t } = useLang();
   const [f, setF] = useState({ price: '', etaMinutes: '', message: '' });
   const [err, setErr] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -13,25 +15,26 @@ function QuoteForm({ requestId, onDone }) {
   }
   return (
     <form onSubmit={send} style={{ display: 'grid', gap: 8 }}>
-      <label>Price (₹)<input type="number" min="1" value={f.price} onChange={set('price')} required /></label>
-      <label>Arrival in (minutes, optional)<input type="number" min="0" value={f.etaMinutes} onChange={set('etaMinutes')} /></label>
-      <label>Message (optional)<input value={f.message} onChange={set('message')} maxLength={300} /></label>
+      <label>{t('priceInr')}<input type="number" min="1" value={f.price} onChange={set('price')} required /></label>
+      <label>{t('arrivalMinutes')}<input type="number" min="0" value={f.etaMinutes} onChange={set('etaMinutes')} /></label>
+      <label>{t('messageOptional')}<input value={f.message} onChange={set('message')} maxLength={300} /></label>
       {err && <p className="error" role="alert">{err}</p>}
-      <button className="btn">Send quotation</button>
+      <button className="btn">{t('sendQuotation')}</button>
     </form>
   );
 }
 
 export default function ProfessionalRequests() {
+  const { t } = useLang();
   const [items, setItems] = useState(null);
   const [msg, setMsg] = useState('');
   const load = () => api.get('/service-requests/eligible').then((r) => setItems(r.data.data.items)).catch((e) => { setItems([]); setMsg(errorText(e)); });
   useEffect(() => { load(); }, []);
   return (
     <main className="wrap">
-      <h1>Requests near you</h1>
+      <h1>{t('requestsNearYou')}</h1>
       {msg && <p className="error" role="alert">{msg}</p>}
-      {items?.length === 0 && !msg && <p>No open requests in your categories within 25 km.</p>}
+      {items?.length === 0 && !msg && <p>{t('noOpenRequests')}</p>}
       <div className="grid">
         {items?.map((i) => (
           <div className="card" key={i.id}>

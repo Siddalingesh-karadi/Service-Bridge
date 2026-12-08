@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import '../phase2.css';
 
 export default function MyRequests() {
+  const { t } = useLang();
   const [items, setItems] = useState(null);
   const [msg, setMsg] = useState('');
   useEffect(() => { api.get('/service-requests/mine').then((r) => setItems(r.data.data.items)).catch((e) => setMsg(errorText(e))); }, []);
   return (
     <main className="wrap">
-      <div className="row" style={{ justifyContent: 'space-between' }}><h1>My requests</h1><Link to="/customer/requests/new" className="btn">New request</Link></div>
+      <div className="row" style={{ justifyContent: 'space-between' }}><h1>{t('myRequests')}</h1><Link to="/customer/requests/new" className="btn">{t('newRequest')}</Link></div>
       {msg && <p className="error">{msg}</p>}
-      {items?.length === 0 && <p>No requests yet.</p>}
+      {items?.length === 0 && <p>{t('noRequestsYet')}</p>}
       <div className="grid">
         {items?.map((i) => (
           <Link key={i._id} to={`/customer/requests/${i._id}`} className="card" style={{ color: 'inherit' }}>

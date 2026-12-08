@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, errorText } from '../api.js';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import { CITIES } from '../cities.js';
 import { compressImage } from '../utils/compressImage.js';
 import '../phase2.css';
 
 export default function NewRequest() {
   const nav = useNavigate();
+  const { t } = useLang();
   const [params] = useSearchParams();
   const initCat = params.get('category') || '';
   const initService = params.get('service') || '';
@@ -48,18 +50,18 @@ export default function NewRequest() {
 
   return (
     <main className="wrap narrow">
-      <h1>New service request</h1>
+      <h1>{t('newRequest')}</h1>
       <form className="card" onSubmit={submit}>
-        <label>Service<select value={f.category} onChange={set('category')} required><option value="">Choose…</option>{cats.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></label>
-        <label>Describe the problem<input value={f.description} onChange={set('description')} required /></label>
-        <label>Address<input value={f.address} onChange={set('address')} required /></label>
-        <label>City<select value={city} onChange={(e) => { setCity(e.target.value); setGps(null); }}>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</select></label>
-        <button type="button" className="btn ghost" onClick={useGps}>{gps ? 'Using my location' : 'Use my current location'}</button>
-        <label>Preferred date<input type="date" min={today} value={f.preferredDate} onChange={set('preferredDate')} required /></label>
-        <label>Preferred time<input type="time" value={f.preferredTime} onChange={set('preferredTime')} required /></label>
-        <label>Urgency<select value={f.urgency} onChange={set('urgency')}><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option></select></label>
-        <label>Extra instructions (optional)<input value={f.instructions} onChange={set('instructions')} /></label>
-        <label>Photo of the issue (optional)
+        <label>{t('servicesHeading')}<select value={f.category} onChange={set('category')} required><option value="">Choose…</option>{cats.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></label>
+        <label>{t('describeProblem')}<input value={f.description} onChange={set('description')} required /></label>
+        <label>{t('address')}<input value={f.address} onChange={set('address')} required /></label>
+        <label>{t('city')}<select value={city} onChange={(e) => { setCity(e.target.value); setGps(null); }}>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</select></label>
+        <button type="button" className="btn ghost" onClick={useGps}>{gps ? t('useMyLocation') : t('useMyLocation')}</button>
+        <label>{t('preferredDate')}<input type="date" min={today} value={f.preferredDate} onChange={set('preferredDate')} required /></label>
+        <label>{t('preferredTime')}<input type="time" value={f.preferredTime} onChange={set('preferredTime')} required /></label>
+        <label>{t('urgency')}<select value={f.urgency} onChange={set('urgency')}><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option></select></label>
+        <label>{t('extraInstructions')}<input value={f.instructions} onChange={set('instructions')} /></label>
+        <label>{t('photoOfIssue')}
           <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => onPhotoPick(e.target.files?.[0])} />
         </label>
         {f.photoData && (
@@ -69,7 +71,7 @@ export default function NewRequest() {
           </div>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn">Post request</button>
+        <button className="btn">{t('postRequest')}</button>
         <small>Your address is shared only with the professional you book.</small>
       </form>
     </main>
