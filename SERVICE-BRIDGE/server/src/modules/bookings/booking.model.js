@@ -14,6 +14,15 @@ const schema = new mongoose.Schema(
     cancelReason: { type: String, maxlength: 300 },
     reminder24hSentAt: { type: Date, default: null },
     reminder2hSentAt: { type: Date, default: null },
+    extraParts: [
+      {
+        title: { type: String, required: true, trim: true, maxlength: 120 },
+        amountPaise: { type: Number, required: true, min: 100 },
+        status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING' },
+        addedAt: { type: Date, default: Date.now },
+        decidedAt: { type: Date, default: null },
+      },
+    ],
     history: [{ _id: false, status: String, by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, at: { type: Date, default: Date.now } }],
   },
   { timestamps: true }

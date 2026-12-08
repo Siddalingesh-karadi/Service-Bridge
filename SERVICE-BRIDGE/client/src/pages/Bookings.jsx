@@ -36,6 +36,34 @@ function ReviewBox({ b, reload }) {
   );
 }
 
+function ExtraPartForm({ b, reload }) {
+  const { t } = useLang();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [price, setPrice] = useState('');
+  const [err, setErr] = useState('');
+  async function send(e) {
+    e.preventDefault();
+    setErr('');
+    try {
+      await api.post(`/bookings/${b._id}/extra-parts`, { title, price: Number(price) });
+      setTitle('');
+      setPrice('');
+      setOpen(false);
+      await reload();
+    } catch (x) { setErr(errorText(x)); }
+  }
+  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>{t('addExtraPart')}</button>;
+  return (
+    <form onSubmit={send} style={{ display: 'grid', gap: 8, padding: 10, borderRadius: 10, background: 'var(--sf)' }}>
+      <label>{t('partName')}<input value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={120} /></label>
+      <label>{t('partPrice')}<input type="number" min="1" max="100000" value={price} onChange={(e) => setPrice(e.target.value)} required /></label>
+      {err && <p className="error" role="alert">{err}</p>}
+      <div className="row"><button className="btn">{t('requestApproval')}</button><button type="button" className="btn ghost" onClick={() => setOpen(false)}>{t('close')}</button></div>
+    </form>
+  );
+}
+
 function ComplaintBox({ b, reload }) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
@@ -134,6 +162,30 @@ function BookingCard({ b, role, reload }) {
           <label>{kind === 'arrival' ? t('getArrivalOtp') : t('getCompletionOtp')}<input inputMode="numeric" maxLength={6} value={entry} onChange={(e) => setEntry(e.target.value)} required /></label>
           <button className="btn">{kind === 'arrival' ? t('verifyStartWork') : t('verifyCompleteJob')}</button>
         </form>
+      )}
+      {b.extraParts?.length > 0 && (
+        <div style={{ display: 'grid', gap: 6, padding: 10, borderRadius: 10, background: 'var(--sf)' }}>
+          <strong style={{ fontSize: 13 }}>{t('extraParts')}</strong>
+          {b.extraParts.map((p) => (
+            <div key={p._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <small>
+                <strong>{p.title}</strong> · ₹{p.amountPaise / 100} ·{' '}
+                <span className={`badge ${p.status === 'PENDING' ? 'pending' : p.status === 'REJECTED' ? 'rejected' : ''}`}>
+                  {p.status === 'PENDING' ? t('partPending') : p.status === 'APPROVED' ? t('partApproved') : t('partRejected')}
+                </span>
+              </small>
+              {role === 'customer' && p.status === 'PENDING' && ['IN_PROGRESS', 'COMPLETION_PENDING'].includes(b.status) && (
+                <div className="row" style={{ gap: 6 }}>
+                  <button type="button" className="btn" style={{ minHeight: 32, padding: '4px 10px', fontSize: 12 }} onClick={() => act(() => api.post(`/bookings/${b._id}/extra-parts/${p._id}/decision`, { decision: 'approve' }))}>{t('approve')}</button>
+                  <button type="button" className="btn ghost" style={{ minHeight: 32, padding: '4px 10px', fontSize: 12 }} onClick={() => act(() => api.post(`/bookings/${b._id}/extra-parts/${p._id}/decision`, { decision: 'reject' }))}>{t('reject')}</button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {role === 'professional' && ['IN_PROGRESS', 'COMPLETION_PENDING'].includes(b.status) && b.paymentStatus === 'UNPAID' && (
+        <ExtraPartForm b={b} reload={reload} />
       )}
       {role === 'professional' && b.status === 'IN_PROGRESS' && <button className="btn" onClick={() => act(() => api.post(`/bookings/${b._id}/ready`))}>{t('markWorkFinished')}</button>}
       {role === 'professional' && b.status === 'COMPLETION_PENDING' && <small>Ask the customer to confirm the work and read out the completion OTP.</small>}

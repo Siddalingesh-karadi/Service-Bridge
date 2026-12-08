@@ -380,6 +380,16 @@ const DICT = {
     stAccepted: 'Accepted',
     stPaid: 'Paid',
     stUnpaid: 'Unpaid',
+    // Extra Parts
+    extraParts: 'Extra parts / materials',
+    addExtraPart: '+ Add extra part / material',
+    partName: 'Part / item name',
+    partPrice: 'Extra price (₹)',
+    requestApproval: 'Request customer approval',
+    approve: 'Approve',
+    partPending: 'Pending approval',
+    partApproved: 'Approved',
+    partRejected: 'Rejected',
   },
   kn: {
     // Nav & Sidebar
@@ -758,6 +768,16 @@ const DICT = {
     stAccepted: 'ಸ್ವೀಕರಿಸಲಾಗಿದೆ',
     stPaid: 'ಪಾವತಿಸಲಾಗಿದೆ',
     stUnpaid: 'ಪಾವತಿಯಾಗಿಲ್ಲ',
+    // Extra Parts
+    extraParts: 'ಹೆಚ್ಚುವರಿ ಭಾಗಗಳು / ಸಾಮಗ್ರಿಗಳು',
+    addExtraPart: '+ ಹೆಚ್ಚುವರಿ ಭಾಗ / ಸಾಮಗ್ರಿ ಸೇರಿಸಿ',
+    partName: 'ಭಾಗ / ವಸ್ತುವಿನ ಹೆಸರು',
+    partPrice: 'ಹೆಚ್ಚುವರಿ ಬೆಲೆ (₹)',
+    requestApproval: 'ಗ್ರಾಹಕರ ಅನುಮೋದನೆ ಕೇಳಿ',
+    approve: 'ಅನುಮೋದಿಸಿ',
+    partPending: 'ಅನುಮೋದನೆ ಬಾಕಿ ಇದೆ',
+    partApproved: 'ಅನುಮೋದಿಸಲಾಗಿದೆ',
+    partRejected: 'ತಿರಸ್ಕರಿಸಲಾಗಿದೆ',
   },
   hi: {
     // Nav & Sidebar
@@ -1136,6 +1156,16 @@ const DICT = {
     stAccepted: 'स्वीकृत',
     stPaid: 'भुगतान हो गया',
     stUnpaid: 'अवैतनिक',
+    // Extra Parts
+    extraParts: 'अतिरिक्त पुर्जे / सामग्री',
+    addExtraPart: '+ अतिरिक्त पुर्जा / सामग्री जोड़ें',
+    partName: 'पुर्जे / वस्तु का नाम',
+    partPrice: 'अतिरिक्त कीमत (₹)',
+    requestApproval: 'ग्राहक की मंजूरी मांगें',
+    approve: 'स्वीकृत करें',
+    partPending: 'मंजूरी लंबित',
+    partApproved: 'स्वीकृत',
+    partRejected: 'अस्वीकृत',
   },
 };
 

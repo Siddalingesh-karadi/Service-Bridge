@@ -111,4 +111,74 @@ router.post('/:id/ready', authorize('professional'), asyncHandler(async (req, re
   res.json({ success: true, data: { booking } });
 }));
 
+const extraPartSchema = z.object({
+  title: z.string().trim().min(2, 'Enter item or part name').max(120),
+  price: z.coerce.number().int('Whole rupees only').min(1).max(100000),
+});
+
+router.post('/:id/extra-parts', authorize('professional'), validate(extraPartSchema), asyncHandler(async (req, res) => {
+  const pro = await Professional.findOne({ userId: req.user._id });
+  if (!pro) throw new ApiError(404, 'Professional profile not found');
+  const booking = await Booking.findOneAndUpdate(
+    { _id: req.params.id, professionalId: pro._id, status: { $in: ['IN_PROGRESS', 'COMPLETION_PENDING'] }, paymentStatus: 'UNPAID' },
+    { $push: { extraParts: { title: req.body.title, amountPaise: req.body.price * 100, status: 'PENDING' } } },
+    { new: true }
+  );
+  if (!booking) throw new ApiError(409, 'Extra parts can only be added while the job is in progress and unpaid');
+  await notify(booking.customerId, {
+    type: 'booking',
+    title: 'Extra part charge requested',
+    body: `${req.body.title} (₹${req.body.price}) awaits your approval.`,
+    link: '/bookings',
+  });
+  res.status(201).json({ success: true, data: { booking } });
+}));
+
+router.post('/:id/extra-parts/:partId/decision', authorize('customer'), validate(z.object({ decision: z.enum(['approve', 'reject']) })), asyncHandler(async (req, res) => {
+  const nextStatus = req.body.decision === 'approve' ? 'APPROVED' : 'REJECTED';
+  const existing = await Booking.findOne({
+    _id: req.params.id,
+    customerId: req.user._id,
+    status: { $in: ['IN_PROGRESS', 'COMPLETION_PENDING'] },
+    paymentStatus: 'UNPAID',
+    'extraParts._id': req.params.partId,
+  });
+  if (!existing) throw new ApiError(404, 'Extra part request not found');
+  const part = existing.extraParts.id(req.params.partId);
+  if (!part || part.status !== 'PENDING') throw new ApiError(409, 'This extra part has already been decided');
+
+  const update = {
+    $set: {
+      'extraParts.$.status': nextStatus,
+      'extraParts.$.decidedAt': new Date(),
+    },
+  };
+  if (nextStatus === 'APPROVED') {
+    update.$inc = { amountPaise: part.amountPaise };
+  }
+
+  const booking = await Booking.findOneAndUpdate(
+    {
+      _id: req.params.id,
+      customerId: req.user._id,
+      'extraParts._id': req.params.partId,
+      'extraParts.status': 'PENDING',
+    },
+    update,
+    { new: true }
+  );
+  if (!booking) throw new ApiError(409, 'This extra part has already been decided');
+
+  const pro = await Professional.findById(booking.professionalId).select('userId');
+  if (pro?.userId) {
+    await notify(pro.userId, {
+      type: 'booking',
+      title: `Extra part ${nextStatus.toLowerCase()}`,
+      body: `${part.title} (₹${part.amountPaise / 100}) was ${nextStatus.toLowerCase()} by the customer.`,
+      link: '/bookings',
+    });
+  }
+  res.json({ success: true, data: { booking } });
+}));
+
 export default router;
