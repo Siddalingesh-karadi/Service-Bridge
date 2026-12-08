@@ -12,6 +12,8 @@ const schema = new mongoose.Schema(
     paymentStatus: { type: String, enum: ['UNPAID', 'PAID', 'REFUNDED'], default: 'UNPAID' },
     isActive: { type: Boolean, default: true }, // true while the booking occupies the professional's time slot,
     cancelReason: { type: String, maxlength: 300 },
+    reminder24hSentAt: { type: Date, default: null },
+    reminder2hSentAt: { type: Date, default: null },
     history: [{ _id: false, status: String, by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, at: { type: Date, default: Date.now } }],
   },
   { timestamps: true }
