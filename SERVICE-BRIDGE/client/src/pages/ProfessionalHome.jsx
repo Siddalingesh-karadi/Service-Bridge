@@ -88,7 +88,7 @@ function CameraPhoto({ profile, canCapture, onSaved, setMessage }) {
 }
 
 export default function ProfessionalHome() {
-  const { t } = useLang();
+  const { t, tCat } = useLang();
   const LABEL = { pending: t('statusPending'), under_review: t('statusUnderReview'), approved: t('statusApproved'), rejected: t('statusRejected'), suspended: t('statusSuspended'), removed: t('statusRemoved') };
   const [data, setData] = useState(null);
   const [form, setForm] = useState({ bio: '', categories: [], skills: '', experienceYears: 0, serviceAreas: '', city: 'Shivamogga' });
@@ -151,7 +151,7 @@ export default function ProfessionalHome() {
       <h2>{t('stepYourProfile')}</h2>
       <form className="card" onSubmit={(e) => { e.preventDefault(); run(() => api.put('/professionals/profile', { ...form, skills: split(form.skills), serviceAreas: split(form.serviceAreas), experienceYears: Number(form.experienceYears) }), t('profileSaved')); }}>
         <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 12 }}>
-          <div className="checks">{cats.map((c) => <label key={c.slug}><input type="checkbox" checked={form.categories.includes(c.slug)} onChange={() => toggle(c.slug)} />{c.name}</label>)}</div>
+          <div className="checks">{cats.map((c) => <label key={c.slug}><input type="checkbox" checked={form.categories.includes(c.slug)} onChange={() => toggle(c.slug)} />{tCat(c.slug, c.name)}</label>)}</div>
           <label>{t('aboutYou')}<input value={form.bio} onChange={set('bio')} maxLength={500} /></label>
           <label>{t('skillsComma')}<input value={form.skills} onChange={set('skills')} /></label>
           <label>{t('yearsOfExp')}<input type="number" min="0" max="60" value={form.experienceYears} onChange={set('experienceYears')} /></label>

@@ -70,16 +70,17 @@ function Nav() {
           </button>
           <Brand />
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="row" style={{ gap: 8, alignItems: 'center', marginLeft: 'auto', flexShrink: 0, flexWrap: 'nowrap' }}>
           <select
             aria-label="Language"
             value={lang}
             onChange={(e) => setLang(e.target.value)}
             style={{
               width: 'auto',
+              maxWidth: 108,
               height: 44,
               minHeight: 44,
-              padding: '0 10px',
+              padding: '0 8px',
               borderRadius: 12,
               border: '1px solid var(--bd)',
               background: '#fff',

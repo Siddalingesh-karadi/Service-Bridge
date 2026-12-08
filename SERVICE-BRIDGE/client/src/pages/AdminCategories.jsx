@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import { compressImage } from '../utils/compressImage.js';
 
 export default function AdminCategories() {
+  const { t, tCat } = useLang();
   const [items, setItems] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [filterCat, setFilterCat] = useState('all');
@@ -55,27 +57,27 @@ export default function AdminCategories() {
 
   return (
     <main className="wrap">
-      <Link to="/admin">← Back to admin console</Link>
-      <h1 style={{ marginTop: 10 }}>Service categories &amp; catalog</h1>
+      <Link to="/admin">{t('backToAdmin')}</Link>
+      <h1 style={{ marginTop: 10 }}>{t('serviceCatCatalog')}</h1>
       {msg.t && <p className={msg.ok ? 'ok' : 'error'} role="alert">{msg.t}</p>}
 
       <section className="split" style={{ alignItems: 'start', marginTop: 12 }}>
         <div>
-          <h2>Categories &amp; commission</h2>
+          <h2>{t('categoriesCommission')}</h2>
           <form className="card" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.post('/categories', { name }); setName(''); }, 'Category added'); }}>
-            <label>New category<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
-            <button className="btn">Add category</button>
+            <label>{t('newCategory')}<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
+            <button className="btn">{t('addCategory')}</button>
           </form>
           <div className="card" style={{ marginTop: 14 }}>
             {items.map((c) => (
               <div className="row" key={c._id} style={{ justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--bd)' }}>
-                <strong>{c.name} {!c.isActive && <em>(inactive)</em>}</strong>
+                <strong>{tCat(c.slug, c.name)} {!c.isActive && <em>(inactive)</em>}</strong>
                 <div className="row" style={{ gap: 8 }}>
                   <label style={{ maxWidth: 120, margin: 0 }}>Comm %
                     <input type="number" min="0" max="50" step="0.1" value={c.commissionPercent ?? 15} onChange={(e) => setItems(items.map((x) => x._id === c._id ? { ...x, commissionPercent: Number(e.target.value) } : x))} />
                   </label>
-                  <button className="btn" onClick={() => run(() => api.patch(`/categories/${c._id}`, { commissionPercent: Number(c.commissionPercent) }), 'Commission saved')}>Save</button>
-                  <button className="btn ghost" onClick={() => run(() => api.patch(`/categories/${c._id}`, { isActive: !c.isActive }), 'Status updated')}>{c.isActive ? 'Deactivate' : 'Activate'}</button>
+                  <button className="btn" onClick={() => run(() => api.patch(`/categories/${c._id}`, { commissionPercent: Number(c.commissionPercent) }), 'Commission saved')}>{t('save')}</button>
+                  <button className="btn ghost" onClick={() => run(() => api.patch(`/categories/${c._id}`, { isActive: !c.isActive }), 'Status updated')}>{c.isActive ? t('deactivate') : t('activate')}</button>
                 </div>
               </div>
             ))}

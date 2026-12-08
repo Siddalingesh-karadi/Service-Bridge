@@ -27,7 +27,7 @@ export default function Notifications() {
           <div className="card" key={n._id} style={n.readAt ? {} : { borderLeft: '4px solid var(--g)' }}>
             <strong>{n.title}</strong>
             {n.body && <span>{n.body}</span>}
-            <small>{new Date(n.createdAt).toLocaleString()} {n.link && <>· <Link to={n.link}>Open</Link></>}</small>
+            <small>{new Date(n.createdAt).toLocaleString()} {n.link && <>· <Link to={n.link}>{t('openLink')}</Link></>}</small>
           </div>
         ))}
       </div>

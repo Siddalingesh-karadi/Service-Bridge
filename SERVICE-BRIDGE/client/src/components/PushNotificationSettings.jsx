@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import { api, errorText } from '../api.js';
 
 function decodeApplicationServerKey(value) {
@@ -11,6 +12,7 @@ function decodeApplicationServerKey(value) {
 
 export default function PushNotificationSettings() {
   const { user } = useAuth();
+  const { t } = useLang();
   const [supported, setSupported] = useState(false);
   const [configured, setConfigured] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
@@ -110,8 +112,8 @@ export default function PushNotificationSettings() {
   return (
     <section className="card push-settings" aria-labelledby="push-settings-title">
       <div>
-        <h2 id="push-settings-title">Phone notifications</h2>
-        <p>Customers and professionals can get a phone alert when a new ServiceBridge notification arrives.</p>
+        <h2 id="push-settings-title">{t('phoneNotifications')}</h2>
+        <p>{t('phoneNotifDesc')}</p>
       </div>
       {!supported ? (
         <small>Phone alerts need a supported browser and a secure HTTPS address. On iPhone, add ServiceBridge to the Home Screen first.</small>
@@ -119,7 +121,7 @@ export default function PushNotificationSettings() {
         <small>Phone alerts are not configured on the server yet. In-app notifications will continue to work.</small>
       ) : (
         <button className="btn ghost" type="button" disabled={busy} onClick={subscribed ? disable : enable}>
-          {busy ? 'Please wait…' : subscribed ? 'Turn off phone alerts' : 'Enable phone alerts'}
+          {busy ? t('pleaseWait') : subscribed ? t('turnOffPhoneAlerts') : t('enablePhoneAlerts')}
         </button>
       )}
       {message && <small role="status">{message}</small>}

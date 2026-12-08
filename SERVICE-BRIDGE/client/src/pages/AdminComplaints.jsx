@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../api.js';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import '../phase2.css';
 
 const STATUSES = ['', 'OPEN', 'UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED'];
 
 export default function AdminComplaints() {
+  const { t } = useLang();
   const [status, setStatus] = useState('OPEN');
   const [items, setItems] = useState([]);
   const [msg, setMsg] = useState('');
@@ -19,11 +21,11 @@ export default function AdminComplaints() {
   }
   return (
     <main className="wrap">
-      <Link to="/admin">Back to verification</Link>
-      <h1>Complaints</h1>
+      <Link to="/admin">{t('backToVerification')}</Link>
+      <h1>{t('complaints')}</h1>
       <label style={{ maxWidth: 260 }}>Show<select value={status} onChange={(e) => setStatus(e.target.value)}>{STATUSES.map((s) => <option key={s} value={s}>{s ? s.replace('_', ' ').toLowerCase() : 'all'}</option>)}</select></label>
       {msg && <p className="error" role="alert">{msg}</p>}
-      {items.length === 0 && <p>No complaints with this status.</p>}
+      {items.length === 0 && <p>{t('noComplaintsStatus')}</p>}
       <div className="grid" style={{ marginTop: 16 }}>
         {items.map((c) => (
           <div className="card" key={c._id}>
@@ -33,9 +35,9 @@ export default function AdminComplaints() {
             {c.adminDecision && <small>Decision: {c.adminDecision}</small>}
             {(c.status === 'OPEN' || c.status === 'UNDER_INVESTIGATION') && (
               <div className="row">
-                {c.status === 'OPEN' && <button className="btn ghost" onClick={() => move(c._id, 'UNDER_INVESTIGATION')}>Investigate</button>}
-                <button className="btn" onClick={() => move(c._id, 'RESOLVED', true)}>Resolve</button>
-                <button className="btn ghost" onClick={() => move(c._id, 'REJECTED', true)}>Reject</button>
+                {c.status === 'OPEN' && <button className="btn ghost" onClick={() => move(c._id, 'UNDER_INVESTIGATION')}>{t('investigate')}</button>}
+                <button className="btn" onClick={() => move(c._id, 'RESOLVED', true)}>{t('resolve')}</button>
+                <button className="btn ghost" onClick={() => move(c._id, 'REJECTED', true)}>{t('reject')}</button>
               </div>
             )}
           </div>

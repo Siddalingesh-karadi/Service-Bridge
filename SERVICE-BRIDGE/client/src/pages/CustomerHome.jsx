@@ -8,7 +8,7 @@ import ReviewList from './ReviewList.jsx';
 import '../phase2.css';
 
 export default function CustomerHome() {
-  const { t } = useLang();
+  const { t, tCat } = useLang();
   const [cats, setCats] = useState([]);
   const [place, setPlace] = useState('Shivamogga'); // city name or 'gps'
   const [gps, setGps] = useState(null);
@@ -52,7 +52,7 @@ export default function CustomerHome() {
           <label>{t('servicesHeading')}
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">{t('allServices')}</option>
-              {cats.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              {cats.map((c) => <option key={c.slug} value={c.slug}>{tCat(c.slug, c.name)}</option>)}
             </select>
           </label>
           <label>{t('distance')}
@@ -77,7 +77,7 @@ export default function CustomerHome() {
         {items?.map((i) => (
           <div className="card" key={i.id}>
             <strong>{i.name}</strong> <span className="badge">{t('verified')}</span>
-            <span>{i.categories.join(', ')}</span>
+            <span>{i.categories.map((c) => tCat(c, c)).join(', ')}</span>
             <span>{i.ratingCount ? `★ ${i.ratingAvg} (${t('reviewsCount').replace('{n}', i.ratingCount)})` : t('newNoReviews')}</span>
             <span>{t('yearsExp').replace('{n}', i.experienceYears)} · {t('kmAway').replace('{n}', i.distanceKm)} · {i.availability === 'available' ? t('availAvailable') : i.availability === 'busy' ? t('availBusy') : t('availOffline')}</span>
             <ReviewList professionalId={i.id} />

@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { socket } from '../socket.js';
 import { useAuth } from '../AuthContext.jsx';
+import { useLang } from '../i18n/LanguageContext.jsx';
 
 export default function NotificationBell() {
   const { user } = useAuth();
+  const { t } = useLang();
   const [n, setN] = useState(0);
   const [toast, setToast] = useState(null);
   const [askPush, setAskPush] = useState(false);
@@ -122,7 +124,7 @@ export default function NotificationBell() {
             <strong style={{ display: 'block', fontSize: 14 }}>{toast.title}</strong>
             {toast.body && <small style={{ display: 'block', color: 'var(--mut)', marginTop: 2 }}>{toast.body}</small>}
             <Link to={toast.link} onClick={() => setToast(null)} style={{ fontSize: 13, fontWeight: 600, display: 'inline-block', marginTop: 6 }}>
-              View →
+              {t('viewArrow')}
             </Link>
           </div>
           <button type="button" className="btn ghost" onClick={() => setToast(null)} aria-label="Dismiss notification" style={{ padding: '4px 8px' }}>
@@ -141,14 +143,14 @@ export default function NotificationBell() {
             zIndex: 115, padding: 14, boxShadow: '0 14px 36px rgba(16, 42, 35, 0.2)',
           }}
         >
-          <strong style={{ display: 'block', fontSize: 14 }}>Enable mobile notifications?</strong>
+          <strong style={{ display: 'block', fontSize: 14 }}>{t('enableMobileNotifQ')}</strong>
           <small style={{ display: 'block', color: 'var(--mut)', margin: '4px 0 10px' }}>
-            Get instant popup alerts for bookings, quotations, and OTP updates.
+            {t('enableMobileNotifDesc')}
           </small>
           <div className="row" style={{ gap: 8 }}>
-            <button type="button" className="btn" onClick={enableMobilePopup}>Allow</button>
+            <button type="button" className="btn" onClick={enableMobilePopup}>{t('allow')}</button>
             <button type="button" className="btn ghost" onClick={() => { sessionStorage.setItem('sb_push_prompt_dismissed', '1'); setAskPush(false); }}>
-              Not now
+              {t('notNow')}
             </button>
           </div>
         </div>

@@ -8,7 +8,7 @@ import { compressImage } from '../utils/compressImage.js';
 export default function ServiceDetail() {
   const { slug } = useParams();
   const { user } = useAuth();
-  const { t } = useLang();
+  const { t, tCat } = useLang();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -85,7 +85,7 @@ export default function ServiceDetail() {
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 16 }}>
         <div>
           <span className="eyebrow">{t('servicesHeading')}</span>
-          <h1 style={{ margin: '4px 0 0' }}>{service.name}</h1>
+          <h1 style={{ margin: '4px 0 0' }}>{tCat(service.slug, service.name)}</h1>
         </div>
         {user?.role === 'customer' && (
           <Link to={`/customer/requests/new?category=${encodeURIComponent(service.slug === 'all' ? '' : service.slug)}`} className="btn">

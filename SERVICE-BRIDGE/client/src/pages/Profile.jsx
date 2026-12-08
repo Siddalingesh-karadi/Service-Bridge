@@ -34,7 +34,7 @@ export default function Profile() {
           <div className="row" style={{ gap: 24 }}>
             <div>
               <small>{t('role')}</small>
-              <strong style={{ display: 'block', textTransform: 'capitalize', marginTop: 2 }}>{user.role}</strong>
+              <strong style={{ display: 'block', textTransform: 'capitalize', marginTop: 2 }}>{user.role === 'customer' ? t('roleCustomer') : user.role === 'professional' ? t('roleProfessional') : t('roleAdmin')}</strong>
             </div>
             <div>
               <small>{t('city')}</small>
@@ -42,7 +42,7 @@ export default function Profile() {
             </div>
             <div>
               <small>{t('status')}</small>
-              <span className="pill" style={{ display: 'inline-block', marginTop: 2 }}>{user.status}</span>
+              <span className="pill" style={{ display: 'inline-block', marginTop: 2 }}>{user.status === 'active' ? t('statusActive') : user.status}</span>
             </div>
           </div>
         </div>
