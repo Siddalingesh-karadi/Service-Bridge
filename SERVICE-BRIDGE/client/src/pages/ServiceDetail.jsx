@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, errorText } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import { compressImage } from '../utils/compressImage.js';
 
 export default function ServiceDetail() {
   const { slug } = useParams();
   const { user } = useAuth();
+  const { t } = useLang();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -79,15 +81,15 @@ export default function ServiceDetail() {
 
   return (
     <main className="wrap">
-      <Link to="/">← Back to home</Link>
+      <Link to="/">{t('backToHome')}</Link>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 16 }}>
         <div>
-          <span className="eyebrow">Service catalog &amp; professionals</span>
+          <span className="eyebrow">{t('servicesHeading')}</span>
           <h1 style={{ margin: '4px 0 0' }}>{service.name}</h1>
         </div>
         {user?.role === 'customer' && (
           <Link to={`/customer/requests/new?category=${encodeURIComponent(service.slug === 'all' ? '' : service.slug)}`} className="btn">
-            Custom request
+            {t('customRequest')}
           </Link>
         )}
         {user?.role === 'admin' && (
@@ -100,7 +102,7 @@ export default function ServiceDetail() {
 
       {services.length > 0 && (
         <section style={{ marginBottom: 28 }}>
-          <h2>Available services</h2>
+          <h2>{t('availableServices')}</h2>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))' }}>
             {services.map((item) => (
               <div className="card" key={item._id} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 14, textAlign: 'center' }}>
@@ -139,7 +141,7 @@ export default function ServiceDetail() {
                     className="btn"
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    Book
+                    {t('book')}
                   </Link>
                 )}
 
@@ -215,7 +217,7 @@ export default function ServiceDetail() {
         </>
       )}
 
-      <h2>Professionals ({professionals.length})</h2>
+      <h2>{t('professionals')} ({professionals.length})</h2>
       {professionals.length === 0 ? (
         <div className="card">
           <p style={{ margin: 0 }}>No approved professionals are listed in this service yet.</p>

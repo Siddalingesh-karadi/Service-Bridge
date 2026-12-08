@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import { errorText } from '../api.js';
 import Brand from '../Brand.jsx';
 
 export default function Register() {
   const { register } = useAuth();
+  const { t } = useLang();
   const nav = useNavigate();
   const [form, setForm] = useState({
     name: '', email: '', phone: '', password: '', role: 'customer', city: 'Shivamogga', acceptedTerms: false,
@@ -41,35 +43,35 @@ export default function Register() {
       </section>
       <form className="card auth-form" onSubmit={submit}>
         <div className="auth-heading">
-          <span className="eyebrow">Create your profile</span>
-          <h2>Sign up</h2>
-          <p>Choose how you want to use ServiceBridge.</p>
+          <span className="eyebrow">ServiceBridge</span>
+          <h2>{t('signupTitle')}</h2>
+          <p>{t('signupSub')}</p>
         </div>
-        <label>I am a
+        <label>{t('iAmA')}
           <select value={form.role} onChange={set('role')}>
-            <option value="customer">Customer</option>
-            <option value="professional">Service professional</option>
+            <option value="customer">{t('customerRole')}</option>
+            <option value="professional">{t('proRole')}</option>
           </select>
         </label>
-        <label>Full name<input value={form.name} onChange={set('name')} autoComplete="name" required /></label>
-        <label>Email<input type="email" value={form.email} onChange={set('email')} autoComplete="email" required /></label>
-        <label>Mobile number<input inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit mobile number starting with 6-9" placeholder="10-digit mobile starting with 6-9" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })} autoComplete="tel" required /></label>
-        <label>City
+        <label>{t('fullName')}<input value={form.name} onChange={set('name')} autoComplete="name" required /></label>
+        <label>{t('emailAddress')}<input type="email" value={form.email} onChange={set('email')} autoComplete="email" required /></label>
+        <label>{t('mobileNumber')}<input inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit mobile number starting with 6-9" placeholder="10-digit mobile starting with 6-9" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })} autoComplete="tel" required /></label>
+        <label>{t('city')}
           <select value={form.city} onChange={set('city')}>
             <option>Shivamogga</option>
             <option>Bengaluru</option>
           </select>
         </label>
-        {form.role === 'customer' && <label>Referral code (optional)<input value={form.referralCode} onChange={set('referralCode')} autoCapitalize="characters" maxLength={16} placeholder="Enter your friend's code" /></label>}
-        <label>Password<input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" minLength={8} required /></label>
+        {form.role === 'customer' && <label>{t('referFriend')} (optional)<input value={form.referralCode} onChange={set('referralCode')} autoCapitalize="characters" maxLength={16} placeholder="Code" /></label>}
+        <label>{t('password')}<input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" minLength={8} required /></label>
         <small>Use at least 8 characters, including a letter and a number.</small>
         <div className="row" style={{ alignItems: 'flex-start', gap: 9 }}>
           <input type="checkbox" checked={form.acceptedTerms} onChange={(e) => setForm({ ...form, acceptedTerms: e.target.checked })} required aria-label="Agree to Terms and Conditions" style={{ width: 18, minHeight: 18, marginTop: 3 }} />
-          <span>I agree to the <Link to="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</Link>.</span>
+          <span>{t('agreeTerms')} (<Link to="/terms" target="_blank" rel="noreferrer">{t('terms')}</Link>)</span>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn auth-submit" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
-        <p className="auth-switch">Already have an account? <Link to="/login">Log in</Link></p>
+        <button className="btn auth-submit" disabled={busy}>{busy ? '…' : t('createAccount')}</button>
+        <p className="auth-switch">{t('alreadyHaveAccount')} <Link to="/login">{t('login')}</Link></p>
       </form>
     </main>
   );

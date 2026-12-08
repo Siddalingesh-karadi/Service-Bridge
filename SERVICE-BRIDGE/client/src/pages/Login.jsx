@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import { errorText } from '../api.js';
 import Brand from '../Brand.jsx';
 
 export default function Login() {
   const { login, verifyEmailOtp, requestLoginOtp, verifyLoginOtp } = useAuth();
+  const { t } = useLang();
   const nav = useNavigate();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -86,19 +88,19 @@ export default function Login() {
       <section className="auth-intro">
         <Brand light />
         <span className="auth-chip">Local help, connected</span>
-        <h1>Welcome back.</h1>
-        <p>Pick up where you left off with trusted local services, clear quotations, and secure bookings.</p>
-        <div className="auth-points"><span>✓ Compare local professionals</span><span>✓ Confirm visits with OTP</span></div>
+        <h1>{t('welcomeBack')}</h1>
+        <p>{t('heroSubCustomer')}</p>
+        <div className="auth-points"><span>✓ {t('cStep2T')}</span><span>✓ {t('cStep3T')}</span></div>
         <span className="auth-decoration auth-decoration-one" aria-hidden="true" />
         <span className="auth-decoration auth-decoration-two" aria-hidden="true" />
       </section>
       <form className="card auth-form" onSubmit={handleSubmit}>
         <div className="auth-heading">
-          <span className="eyebrow">Your ServiceBridge account</span>
-          <h2>Log in</h2>
-          <p>Enter your email or mobile number to continue.</p>
+          <span className="eyebrow">ServiceBridge</span>
+          <h2>{t('login')}</h2>
+          <p>{t('loginSub')}</p>
         </div>
-        <label>Email or mobile number
+        <label>{t('emailOrMobile')}
           <input
             type="text"
             value={identifier}
@@ -109,7 +111,7 @@ export default function Login() {
           />
         </label>
         {!isPhoneInput && !otpSent && (
-          <label>Password
+          <label>{t('password')}
             <input
               type="password"
               value={password}
@@ -135,9 +137,9 @@ export default function Login() {
         {info && <p className="ok" role="status">{info}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn auth-submit" disabled={busy}>
-          {busy ? 'Please wait…' : (otpSent ? 'Verify & Log in' : (isPhoneInput ? 'Send SMS OTP' : 'Continue'))}
+          {busy ? '…' : (otpSent ? t('verifyLogin') : (isPhoneInput ? t('sendSmsOtp') : t('continueBtn')))}
         </button>
-        <p className="auth-switch">New to ServiceBridge? <Link to="/register">Create an account</Link></p>
+        <p className="auth-switch">{t('newToSb')} <Link to="/register">{t('createAccount')}</Link></p>
       </form>
     </main>
   );

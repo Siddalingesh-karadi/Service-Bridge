@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, errorText } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import '../phase2.css';
 
 function loadRazorpay() {
@@ -148,15 +149,16 @@ function BookingCard({ b, role, reload }) {
 
 export default function Bookings() {
   const { user } = useAuth();
+  const { t } = useLang();
   const [items, setItems] = useState(null);
   const [msg, setMsg] = useState('');
   const load = () => api.get('/bookings/mine').then((r) => setItems(r.data.data.items)).catch((e) => setMsg(errorText(e)));
   useEffect(() => { load(); }, []);
   return (
     <main className="wrap">
-      <h1>Bookings</h1>
+      <h1>{t('bookings')}</h1>
       {msg && <p className="error" role="alert">{msg}</p>}
-      {items?.length === 0 && <p>No bookings yet.</p>}
+      {items?.length === 0 && <p>{t('noBookingsYet')}</p>}
       <div className="grid">{items?.map((b) => <BookingCard key={b._id} b={b} role={user.role} reload={load} />)}</div>
     </main>
   );

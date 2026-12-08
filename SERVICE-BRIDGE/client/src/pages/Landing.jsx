@@ -1,34 +1,37 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
+import { useLang } from '../i18n/LanguageContext.jsx';
 import { api } from '../api.js';
 
 const services = [
-  { label: 'Plumbing', slug: 'plumbing' },
-  { label: 'Electrical', slug: 'electrical' },
-  { label: 'Carpentry', slug: 'carpentry' },
-  { label: 'Painting', slug: 'painting' },
-  { label: 'AC install and repair', slug: 'ac-repair' },
-  { label: 'Home cleaning', slug: 'home-cleaning' },
-  { label: 'Appliance repair', slug: 'appliance-repair' },
-  { label: 'More services', slug: 'all' },
-];
-const customerSteps = [
-  ['Describe your problem', 'Choose a category, add details and your address.'],
-  ['Compare quotations', 'Professionals send prices; you compare and choose.'],
-  ['Confirm with OTP', 'Work starts and ends only with OTP confirmation.'],
-  ['Pay and review', 'Pay online and rate your professional.'],
-];
-const proSteps = [
-  ['Browse nearby requests', 'View open customer requests within 25 km matching your skills.'],
-  ['Send your quotation', 'Quote your price, arrival time, and message to get booked.'],
-  ['Verify arrival & completion', 'Confirm work start and completion using the customer’s OTP.'],
-  ['Track earnings & reviews', 'Monitor your net payouts, completed jobs, and customer ratings.'],
+  { key: 'plumbing', slug: 'plumbing' },
+  { key: 'electrical', slug: 'electrical' },
+  { key: 'carpentry', slug: 'carpentry' },
+  { key: 'painting', slug: 'painting' },
+  { key: 'acRepair', slug: 'ac-repair' },
+  { key: 'homeCleaning', slug: 'home-cleaning' },
+  { key: 'applianceRepair', slug: 'appliance-repair' },
+  { key: 'moreServices', slug: 'all' },
 ];
 
 export default function Landing() {
   const { user } = useAuth();
+  const { t } = useLang();
   const [proStats, setProStats] = useState(null);
+
+  const customerSteps = [
+    [t('cStep1T'), t('cStep1D')],
+    [t('cStep2T'), t('cStep2D')],
+    [t('cStep3T'), t('cStep3D')],
+    [t('cStep4T'), t('cStep4D')],
+  ];
+  const proSteps = [
+    [t('pStep1T'), t('pStep1D')],
+    [t('pStep2T'), t('pStep2D')],
+    [t('pStep3T'), t('pStep3D')],
+    [t('pStep4T'), t('pStep4D')],
+  ];
 
   useEffect(() => {
     if (user?.role !== 'professional') {
@@ -57,53 +60,51 @@ export default function Landing() {
   return (
     <main>
       <section className="hero wrap">
-        <span className="pill">Shivamogga and Bengaluru</span>
-        <h1>{user?.role === 'professional' ? 'Grow your service business, one booking at a time.' : 'Trusted local help for your home, one booking away.'}</h1>
-        <p>{user?.role === 'professional'
-          ? 'Browse nearby customer requests, send competitive quotations, and confirm every job with a secure OTP.'
-          : 'Find verified independent professionals, compare quotations, and confirm every visit with a secure OTP.'}</p>
+        <span className="pill">{t('cities')}</span>
+        <h1>{user?.role === 'professional' ? t('heroTitlePro') : t('heroTitleCustomer')}</h1>
+        <p>{user?.role === 'professional' ? t('heroSubPro') : t('heroSubCustomer')}</p>
         {user ? (
-          <div className="row"><Link to="/dashboard" className="btn">Go to Dashboard</Link></div>
+          <div className="row"><Link to="/dashboard" className="btn">{t('goToDashboard')}</Link></div>
         ) : (
-          <div className="row"><Link to="/register" className="btn">Get started</Link><Link to="/login" className="btn ghost">Log in</Link></div>
+          <div className="row"><Link to="/register" className="btn">{t('getStarted')}</Link><Link to="/login" className="btn ghost">{t('login')}</Link></div>
         )}
       </section>
       {user?.role === 'professional' ? (
         <section className="wrap">
           <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2>Your work &amp; earnings</h2>
-            <Link to="/professional/earnings">View full earnings →</Link>
+            <h2>{t('yourWorkEarnings')}</h2>
+            <Link to="/professional/earnings">{t('viewFullEarnings')}</Link>
           </div>
           {!proStats ? (
-            <p><small>Loading your analytics…</small></p>
+            <p><small>Loading…</small></p>
           ) : (
             <div className="grid">
               <div className="card">
-                <small>Total earned (net)</small>
+                <small>{t('totalEarnedNet')}</small>
                 <strong style={{ fontSize: 24, display: 'block', marginTop: 4 }}>{inr(proStats.netPaise)}</strong>
                 <small>Paid: {inr(proStats.paidPaise)} · Pending: {inr(proStats.pendingPaise)}</small>
               </div>
               <div className="card">
-                <small>Completed jobs</small>
+                <small>{t('completedJobs')}</small>
                 <strong style={{ fontSize: 24, display: 'block', marginTop: 4 }}>{proStats.completedCount}</strong>
-                <small><Link to="/bookings">View bookings</Link></small>
+                <small><Link to="/bookings">{t('viewBookings')}</Link></small>
               </div>
               <div className="card">
-                <small>Last worked</small>
+                <small>{t('lastWorked')}</small>
                 {proStats.lastJob ? (
                   <>
                     <strong style={{ display: 'block', marginTop: 4 }}>
                       {proStats.lastJob.requestId?.category || 'Service job'} ({proStats.lastJob.status.replace('_', ' ')})
                     </strong>
                     <small style={{ display: 'block', marginTop: 4 }}>
-                      {proStats.lastJob.requestId?.address || 'Address unavailable'}
+                      {proStats.lastJob.requestId?.address || '-'}
                     </small>
                     <small>
                       {proStats.lastJob.requestId?.preferredDate} · {inr(proStats.lastJob.amountPaise)}
                     </small>
                   </>
                 ) : (
-                  <p style={{ margin: '6px 0 0' }}><small>No jobs worked yet. <Link to="/professional/requests">Browse requests</Link></small></p>
+                  <p style={{ margin: '6px 0 0' }}><small>{t('noJobsYet')} <Link to="/professional/requests">{t('browseRequests')}</Link></small></p>
                 )}
               </div>
             </div>
@@ -111,11 +112,11 @@ export default function Landing() {
         </section>
       ) : (
         <section className="wrap">
-          <h2>Services</h2>
+          <h2>{t('servicesHeading')}</h2>
           <div className="grid">
             {services.map((s) => (
               <Link className="card" key={s.slug} to={user ? `/services/${s.slug}` : '/login'} style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
-                <strong>{s.label}</strong>
+                <strong>{t(s.key)}</strong>
               </Link>
             ))}
           </div>
@@ -124,24 +125,24 @@ export default function Landing() {
       {user?.role !== 'admin' && (
         <section className="band">
           <div className="wrap">
-            <h2>{user?.role === 'professional' ? 'Your workflow' : 'How it works'}</h2>
+            <h2>{user?.role === 'professional' ? t('yourWorkflow') : t('howItWorks')}</h2>
             <div className="grid">
-              {(user?.role === 'professional' ? proSteps : customerSteps).map(([t, d], i) => (
-                <div className="card" key={t}><span className="num">{i + 1}</span><h3>{t}</h3><p>{d}</p></div>
+              {(user?.role === 'professional' ? proSteps : customerSteps).map(([title, desc], i) => (
+                <div className="card" key={i}><span className="num">{i + 1}</span><h3>{title}</h3><p>{desc}</p></div>
               ))}
             </div>
           </div>
         </section>
       )}
       <footer
-  className="foot"
-  style={{ padding: '10px 16px', fontSize: '12px', lineHeight: 1.35 }}
->
-  ServiceBridge · PESITM, Shivamogga
-  <br />
-  <p style={{ margin: '2px 0' }}>Contact: servicebridge57@gmail.com</p>
-  © {new Date().getFullYear()} ServiceBridge. All rights reserved.
-</footer>
+        className="foot"
+        style={{ padding: '10px 16px', fontSize: '12px', lineHeight: 1.35 }}
+      >
+        ServiceBridge · PESITM, Shivamogga
+        <br />
+        <p style={{ margin: '2px 0' }}>Contact: servicebridge57@gmail.com</p>
+        © {new Date().getFullYear()} ServiceBridge. All rights reserved.
+      </footer>
     </main>
   );
 }
