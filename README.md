@@ -2,7 +2,7 @@
 
 ServiceBridge is a web application prototype for connecting customers who need home services with nearby service professionals. Customers describe a job and compare quotations; approved professionals discover eligible nearby requests and submit prices; administrators manage professional applications, service categories, payments, and platform oversight.
 
-> **Project status:** This repository contains an implemented prototype intended for development and demonstration. Review the limitations and security notes before exposing it to real users. Payment checkout requires Razorpay configuration, and production OTP delivery requires an SMS provider that is not included here.
+> **Project status:** This repository contains an implemented prototype intended for development and demonstration. Review the limitations and security notes before exposing it to real users. Payment checkout requires Razorpay configuration, and production OTP delivery uses MSG91 SMS and/or Nodemailer SMTP configuration.
 
 ## Contents
 
@@ -71,7 +71,7 @@ The repository has two independently installed applications:
 - **Client:** React 18 single-page application, React Router, Axios, and Vite. It communicates with the API using JSON and credentialed requests; Socket.IO is used for real-time signalling and notification-related events.
 - **Server:** Node.js ES modules and Express 4 REST API. Mongoose connects the API to MongoDB. Socket.IO is attached to the same HTTP server.
 - **Validation and security middleware:** Zod request validation, Helmet, CORS restricted to the configured client origin, cookie parsing, MongoDB operator sanitization, rate limiting on authentication and OTP flows, and centralized error handling.
-- **External integrations:** Razorpay for payment orders and refunds, optional Google Maps browser key for map display, optional Web Push VAPID keys, and browser media APIs for live video verification.
+- **External integrations:** Razorpay for payment orders and refunds, Leaflet + OpenStreetMap for map display, MSG91 + Nodemailer SMTP for OTP delivery, optional Web Push VAPID keys, and browser media APIs for live video verification.
 
 ## Repository layout
 
@@ -166,7 +166,10 @@ Use placeholders in documentation and keep real values in ignored local `.env` f
 | `JWT_EXPIRES_IN` | No | Token lifetime accepted by `jsonwebtoken`; defaults to `7d`. |
 | `CLIENT_URL` | Yes | Exact client origin allowed by CORS and cookie-backed mutation checks. |
 | `AADHAAR_FINGERPRINT_SECRET` | Production | Independent stable secret for one-way Aadhaar fingerprints; at least 32 bytes in production and different from `JWT_SECRET`. |
-| `DEMO_OTP_ECHO` | No | Explicit demo-only setting to allow mock OTP echo in production. Keep false for real deployments; an SMS provider is not implemented. |
+| `OTP_HMAC_SECRET` | Recommended | Independent secret for OTP HMAC digests (32+ bytes in production; falls back to derived subkey if unset). |
+| `DEMO_OTP_ECHO` | No | Explicit demo-only setting to allow mock OTP echo in production. Keep false for real deployments. |
+| `MSG91_AUTH_KEY` | No | MSG91 SMS OTP auth key (with `MSG91_TEMPLATE_ID` for SMS delivery). |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | No | Optional SMTP configuration for Email OTP delivery via Nodemailer. |
 | `RAZORPAY_KEY_ID` | No | Razorpay key ID. Both Razorpay keys are needed for checkout. |
 | `RAZORPAY_KEY_SECRET` | No | Razorpay API secret. Keep private. |
 | `RAZORPAY_WEBHOOK_SECRET` | No | Secret used to verify Razorpay webhooks. |
@@ -185,8 +188,7 @@ Generate your own strong, unique secrets for the deployment environment. Do not 
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `VITE_API_URL` | No | API base URL, including the `/api` path. |
-| `VITE_GOOGLE_MAPS_KEY` | No | Browser key for Google Maps features; restrict it to the deployed origins and required APIs. |
+| `VITE_API_URL` | No | API base URL, including the `/api` path (defaults to `/api` via Vite dev proxy locally). |
 
 Variables prefixed with `VITE_` are bundled into client code and are public. Never put private keys or server secrets in the client environment.
 
@@ -248,10 +250,10 @@ For exact endpoint parameters and authorization rules, see the corresponding `se
 
 - Keep server `.env` files, JWT and fingerprint secrets, payment credentials, VAPID private keys, and production seed credentials private. The repository ignore rules exclude `.env` files while allowing `.env.example` templates.
 - Use a unique production `JWT_SECRET` and a separate stable `AADHAAR_FINGERPRINT_SECRET`. Changing the fingerprint secret prevents matching previously stored Aadhaar fingerprints.
-- The app hashes passwords, validates request bodies, sanitizes MongoDB query operators, sets Helmet headers, limits selected authentication/OTP requests, restricts credentialed CORS to `CLIENT_URL`, and checks browser mutation origins when a session cookie is used. Deploy behind HTTPS and configure the hosting proxy correctly.
+- The app hashes passwords, validates request bodies, sanitizes MongoDB query operators, sets Helmet headers, limits selected authentication/OTP requests, restricts credentialed CORS to `CLIENT_URL`, and checks browser mutation origins and CSRF headers when a session cookie is used. Deploy behind HTTPS and configure the hosting proxy correctly.
 - Aadhaar handling is a demo check: the app validates number format/checksum, stores the last four digits and a one-way HMAC fingerprint, and does not establish identity. Use only synthetic demo data. A real service requires an authorized verification process and legal/privacy review.
 - Camera photos are stored as JPEG data in MongoDB for the prototype. Browser capture can be faked and is not liveness proof. A production system needs private object storage, access controls, retention rules, and a liveness provider if required.
-- OTPs are stored as keyed hashes, expire, and are rate-limited. No SMS delivery provider is implemented. Do not enable production OTP echo for real users.
+- OTPs are stored as keyed hashes, expire in 5 minutes, and are rate-limited. MSG91 SMS and Nodemailer SMTP delivery are supported; do not enable `DEMO_OTP_ECHO` for real users.
 - Use Razorpay test credentials for demonstrations. Configure and verify webhook secrets; never trust client payment status alone. The app verifies payment signatures and webhook signatures server-side.
 - Exact customer coordinates and address are withheld from professionals browsing requests; professional search results round coordinates. Validate privacy behavior against your deployment and data handling requirements before launch.
 
@@ -262,8 +264,8 @@ This repository does not include a deployment manifest or a documented hosted de
 1. Build the client with `npm run build` in `client`; the deployable static files are written to `client/dist/`.
 2. Run `npm start` in `server` with production environment variables and network access to MongoDB.
 3. Set `CLIENT_URL` to the exact HTTPS origin serving the client. Set `VITE_API_URL` at client build time to the public API base URL ending in `/api`.
-4. Configure Razorpay test mode and webhook URL/secret before enabling payment testing. Configure a real SMS provider before enabling any production OTP delivery; this codebase currently has no such provider.
-5. Set independent strong production secrets, restrict Google Maps browser keys by origin, use a stable VAPID key pair if push notifications are enabled, and restrict database and hosting access.
+4. Configure Razorpay test mode and webhook URL/secret before enabling payment testing. Configure MSG91 or SMTP credentials before enabling production OTP delivery.
+5. Set independent strong production secrets, use a stable VAPID key pair if push notifications are enabled, and restrict database and hosting access.
 6. Use HTTPS for cookies and camera/microphone access. Confirm proxy and cookie behavior, CORS origins, database backups, logs, monitoring, and secrets management with the selected host.
 7. Do not run the demo seed script in production. Seed an admin only with explicit production credentials and an intentional production database target.
 
@@ -278,6 +280,8 @@ Deployment is guidance only; no provider-specific configuration has been verifie
 | `npm run dev` | Start the Vite development server on port `5173`. |
 | `npm run build` | Build static client assets into `dist/`. |
 | `npm run preview` | Preview a previously built client locally. |
+| `npm run lint` | Run ESLint across `src` and `tests`. |
+| `npm test` | Run client utility and i18n unit tests (`node --test`). |
 
 ### Server (`server/package.json`)
 
@@ -285,6 +289,8 @@ Deployment is guidance only; no provider-specific configuration has been verifie
 | --- | --- |
 | `npm run dev` | Start the API with Nodemon. |
 | `npm start` | Start the API with Node.js. |
+| `npm run lint` | Run ESLint across `src` and `tests`. |
+| `npm test` | Run unit and API integration tests (`node --test`). |
 | `npm run seed:admin` | Create the configured administrator if absent. |
 | `npm run seed:demo` | Create synthetic development categories, users, and professionals; disabled in production. |
 
@@ -301,7 +307,7 @@ The repository implements the prototype workflows listed above, but it is not a 
 - Professional payouts are recorded and marked by an administrator; automated bank payout integration is not present.
 - Refunds use a Razorpay gateway call when configured, but payment processing and reconciliation still require production operational review.
 - The current demo seed data and fallback development admin credentials are not suitable for deployment.
-- No automated test suite, CI configuration, deployment manifest, or provider-specific deployment guide is present in the repository.
+- Automated unit and API integration tests (`npm test`) and GitHub Actions CI (`.github/workflows/ci.yml`) are included; E2E browser automation tests are not yet included.
 - Referral rewards are represented in application records; no external referral payout integration is present.
 - Availability, notification delivery, map display, and browser media behavior depend on user permissions, browser support, and optional service configuration.
 
